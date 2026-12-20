@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineStream - Modern Movie Catalog & Streaming</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        cine: {
+                            bg: '#09090b',
+                            surface: '#121216',
+                            card: '#18181f',
+                            accent: '#e50914',
+                            accentHover: '#f40612',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+        /* Animasi Modal */
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal {
+            animation: modalIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-cine-bg text-gray-100 font-sans antialiased min-h-screen flex flex-col selection:bg-cine-accent selection:text-white">
+
+    <!-- Navbar -->
+    <header id="navbar" class="fixed top-0 inset-x-0 z-40 transition-all duration-300 bg-cine-bg/90 backdrop-blur-md border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 md:h-20 gap-4">
+                <!-- Logo & Menu Navigasi -->
+                <div class="flex items-center gap-6 md:gap-8 shrink-0">
+                    <a href="#" onclick="resetFilters(); return false;" class="flex items-center gap-2.5 group">
+                        <div class="w-9 h-9 rounded-xl bg-cine-accent flex items-center justify-center shadow-lg shadow-red-600/30 group-hover:scale-105 transition-transform">
+                            <i data-lucide="play" class="w-5 h-5 text-white fill-white ml-0.5"></i>
+                        </div>
+                        <span class="font-display font-extrabold text-xl tracking-tight text-white">
+                            Cine<span class="text-cine-accent">Stream</span>
+                        </span>
+                    </a>
+
+                    <nav class="hidden sm:flex items-center gap-5">
+                        <button onclick="setActiveNav('all')" class="nav-link text-sm font-semibold text-white hover:text-cine-accent transition-colors">
+                            Home
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Real-time Search Bar & Add Button -->
+                <div class="flex items-center gap-3 flex-1 justify-end max-w-md">
+                    <div class="relative w-full">
+                        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="Search movie titles..."
+                            class="w-full bg-white/10 hover:bg-white/15 focus:bg-cine-surface text-sm text-white placeholder-gray-400 rounded-full pl-10 pr-9 py-2 border border-white/10 focus:border-cine-accent focus:outline-none focus:ring-2 focus:ring-cine-accent/30 transition-all"
+                        >
+                        <button id="clearSearch" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors" aria-label="Clear search">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <button
+                        onclick="openAddModal()"
+                        class="shrink-0 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-cine-accent hover:bg-cine-accentHover text-white text-xs sm:text-sm font-semibold shadow-lg shadow-red-600/25 transition-all"
+                    >
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Add Movie</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1">
+        <!-- Movie Catalog Section -->
+        <section id="catalog" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 md:pt-28 pb-12">
+            <!-- Top Advertisement Banner Slot (300x250) -->
+            <div class="w-full mb-6 flex justify-center">
+                <div class="relative w-fit max-w-full bg-cine-surface border border-dashed border-white/15 rounded-2xl p-3 flex flex-col items-center justify-center text-center overflow-hidden hover:border-cine-accent/40 transition-colors">
+                    <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-500 mb-2">Advertisement</span>
+                    <!-- Ganti konten di dalam tag <a> ini dengan kode iklan (AdSense / gambar banner 300x250) Anda -->
+                    <a href="#" onclick="return false;" class="w-[300px] max-w-full h-[250px] flex items-center justify-center rounded-xl overflow-hidden bg-white/5 border border-white/5 group">
+                        <img
+                            src="https://placehold.co/300x250/18181f/a1a1aa?text=Your+Banner+Ad+(300x250)"
+                            alt="Advertisement Banner 300x250"
+                            onerror="this.onerror=null;this.src='https://placehold.co/300x250/18181f/a1a1aa?text=Advertisement';"
+                            class="w-[300px] h-[250px] max-w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        >
+                    </a>
+                </div>
+            </div>
+
+            <!-- Firebase Status Indicator -->
+            <div class="flex items-center justify-end mb-4">
+                <span id="firebaseStatus" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-white/5 border border-white/10 text-gray-400">
+                    <span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
+                    Connecting to Firebase...
+                </span>
+            </div>
+
+            <!-- Movie Cards Grid -->
+            <div id="movieGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
+                <!-- Movie cards will be rendered by JavaScript -->
+            </div>
+
+            <!-- Empty Search State -->
+            <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-center">
+                <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-4">
+                    <i data-lucide="film" class="w-8 h-8 text-gray-500"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white mb-1">No movies found</h3>
+                <p class="text-sm text-gray-400 mb-5 max-w-sm">Try another keyword or click the reset button to show the entire collection again.</p>
+                <button onclick="resetFilters()" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-cine-accent text-white text-sm font-semibold transition-all">
+                    Show All Movies
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/5 bg-cine-surface/60 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-cine-accent flex items-center justify-center">
+                    <i data-lucide="play" class="w-3.5 h-3.5 text-white fill-white ml-0.5"></i>
+                </div>
+                <span class="font-display font-bold text-base text-white">Cine<span class="text-cine-accent">Stream</span></span>
+            </div>
+            <p class="text-xs text-gray-500 text-center sm:text-right">
+                &copy; 2026 CineStream. Connected to Cloud Firestore in real-time.
+            </p>
+        </div>
+        <!-- Histats.com Counter -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6 flex justify-center sm:justify-end">
+            <!-- Histats.com  (div with counter) --><div id="histats_counter"></div>
+            <!-- Histats.com  START  (aync)-->
+            <script type="text/javascript">var _Hasync= _Hasync|| [];
+            _Hasync.push(['Histats.start', '1,4626895,4,6,200,40,00010001']);
+            _Hasync.push(['Histats.fasi', '1']);
+            _Hasync.push(['Histats.track_hits', '']);
+            (function() {
+            var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
+            hs.src = ('//s10.histats.com/js15_as.js');
+            (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
+            })();</script>
+            <noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?4626895&101" alt="blog stats" border="0"></a></noscript>
+            <!-- Histats.com  END  -->
+        </div>
+    </footer>
+
+    <!-- Modal Detail & Simulasi Pemutar Film -->
+    <div id="movieModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm overflow-y-auto">
+        <div class="relative w-full max-w-4xl bg-cine-surface border border-white/10 rounded-3xl overflow-hidden shadow-2xl animate-modal my-auto">
+            <!-- Tombol Tutup Modal -->
+            <button onclick="closeModal()" class="absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-black/60 hover:bg-cine-accent text-white flex items-center justify-center backdrop-blur-md transition-colors border border-white/10" aria-label="Tutup">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Area Backdrop / Simulasi Pemutar Video -->
+            <div class="relative aspect-video bg-black overflow-hidden">
+                <img id="modalBackdrop" src="" alt="Backdrop Film" class="w-full h-full object-cover">
+
+                <!-- Overlay Tombol Play -->
+                <div id="modalBackdropOverlay" class="absolute inset-0 bg-gradient-to-t from-cine-surface via-black/40 to-black/30 flex items-center justify-center">
+                    <button onclick="togglePlayVideo(true)" class="group flex items-center gap-3 px-7 py-3.5 rounded-full bg-cine-accent hover:bg-cine-accentHover text-white font-bold shadow-2xl shadow-red-600/40 transition-all hover:scale-105">
+                        <i data-lucide="play" class="w-5 h-5 fill-white"></i>
+                        Putar Film
+                    </button>
+                </div>
+
+                <!-- Simulasi Pemutar Video Interaktif -->
+                <div id="mockPlayer" class="hidden absolute inset-0 bg-black flex flex-col justify-between z-20">
+                    <div class="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-b from-black/90 to-transparent z-30">
+                        <div class="flex items-center gap-3">
+                            <span class="w-2.5 h-2.5 rounded-full bg-cine-accent animate-pulse"></span>
+                            <span id="playerTitle" class="text-sm sm:text-base font-semibold text-white truncate max-w-[200px] sm:max-w-md">Memutar Film</span>
+                        </div>
+                        <button onclick="togglePlayVideo(false)" class="text-xs font-medium px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+                            Kembali ke Detail
+                        </button>
+                    </div>
+
+                    <!-- Real Video Player Container (MP4 / YouTube / Embed) -->
+                    <div id="realPlayerContainer" class="hidden absolute inset-0 pt-14 bg-black flex items-center justify-center z-20"></div>
+
+                    <!-- Animasi Tengah Player (Fallback Simulation) -->
+                    <div id="mockPlayerBody" class="flex-1 flex flex-col items-center justify-center cursor-pointer" onclick="togglePause()">
+                        <div id="playerCenterIcon" class="w-16 h-16 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/20 hover:scale-110 transition-transform">
+                            <i data-lucide="pause" class="w-7 h-7 text-white"></i>
+                        </div>
+                        <p id="playerStatusText" class="text-xs text-gray-300 mt-3 tracking-wide uppercase">Simulasi Streaming HD • 1080p</p>
+                    </div>
+
+                    <!-- Kontrol Bawah Player -->
+                    <div id="mockPlayerControls" class="p-4 sm:p-5 bg-gradient-to-t from-black/95 via-black/70 to-transparent space-y-3">
+                        <div id="progressTrack" onclick="seekVideo(event)" class="w-full h-1.5 bg-white/20 rounded-full cursor-pointer overflow-hidden group">
+                            <div id="progressBar" class="h-full bg-cine-accent rounded-full relative transition-all duration-150" style="width: 12%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-gray-300">
+                            <div class="flex items-center gap-4">
+                                <button onclick="togglePause()" id="playPauseBtn" class="hover:text-white transition-colors">
+                                    <i data-lucide="pause" class="w-5 h-5"></i>
+                                </button>
+                                <button onclick="toggleMute()" id="muteBtn" class="hover:text-white transition-colors">
+                                    <i data-lucide="volume-2" class="w-5 h-5"></i>
+                                </button>
+                                <span id="timeDisplay" class="font-mono text-gray-300">00:14 / 02:00</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded bg-white/10 text-[10px] font-bold tracking-wider text-gray-200">HD</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Informasi Detail Film -->
+            <div class="p-6 sm:p-8 flex flex-col sm:flex-row gap-6">
+                <img id="modalPoster" src="" alt="Poster Film" class="hidden sm:block w-36 h-52 object-cover rounded-2xl border border-white/10 shadow-xl shrink-0 -mt-20 z-10 bg-cine-card">
+                <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 mb-3">
+                        <span id="modalGenre" class="px-2.5 py-1 rounded-full bg-cine-accent/20 text-cine-accent text-xs font-bold uppercase tracking-wider"></span>
+                        <span id="modalType" class="px-2.5 py-1 rounded-full bg-white/10 text-gray-300 text-xs font-semibold"></span>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 text-xs font-bold">
+                            <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
+                            <span id="modalRating"></span>
+                        </span>
+                    </div>
+
+                    <h2 id="modalTitle" class="font-display font-extrabold text-2xl sm:text-3xl text-white mb-2"></h2>
+
+                    <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-gray-400 mb-4">
+                        <span id="modalYear" class="inline-flex items-center gap-1.5"></span>
+                        <span id="modalDuration" class="inline-flex items-center gap-1.5"></span>
+                    </div>
+
+                    <p id="modalSynopsis" class="text-sm text-gray-300 leading-relaxed mb-5"></p>
+
+                    <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div>
+                            <span class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">Cast</span>
+                            <span id="modalCast" class="text-sm text-gray-300"></span>
+                        </div>
+                        <button
+                            id="deleteMovieBtn"
+                            onclick="deleteCurrentMovie()"
+                            class="hidden shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-xs font-semibold transition-all"
+                        >
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            Delete Movie
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Movie Modal (Firebase Firestore) -->
+    <div id="addMovieModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm overflow-y-auto">
+        <div class="relative w-full max-w-lg bg-cine-surface border border-white/10 rounded-2xl shadow-2xl p-6 animate-modal my-auto">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="font-display font-bold text-xl text-white flex items-center gap-2">
+                    <i data-lucide="film" class="w-5 h-5 text-cine-accent"></i>
+                    Add Movie to Firebase
+                </h2>
+                <button onclick="closeAddModal()" class="w-8 h-8 rounded-full bg-white/5 hover:bg-cine-accent text-gray-300 hover:text-white flex items-center justify-center transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="addMovieForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">Poster Image URL *</label>
+                    <input type="url" id="inputPoster" required placeholder="https://example.com/poster.jpg" class="w-full bg-cine-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cine-accent focus:outline-none">
+                    <p id="posterError" class="hidden text-xs text-red-400 mt-1">Poster image URL is required before uploading.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">Video URL (MP4 / YouTube / Embed)</label>
+                    <input type="url" id="inputVideoUrl" placeholder="https://...mp4 or https://youtube.com/watch?v=..." class="w-full bg-cine-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cine-accent focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">Synopsis</label>
+                    <textarea id="inputSynopsis" rows="3" placeholder="Short story summary..." class="w-full bg-cine-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cine-accent focus:outline-none resize-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">Main Cast</label>
+                    <input type="text" id="inputCast" placeholder="Actor names..." class="w-full bg-cine-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cine-accent focus:outline-none">
+                </div>
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-sm font-medium transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" id="submitMovieBtn" class="px-5 py-2 rounded-xl bg-cine-accent hover:bg-cine-accentHover text-white text-sm font-semibold shadow-lg shadow-red-600/25 transition-all">
+                        Save Movie
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Password Modal -->
+    <div id="passwordModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="relative w-full max-w-sm bg-cine-surface border border-white/10 rounded-2xl shadow-2xl p-6 animate-modal">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                    <i data-lucide="lock" class="w-5 h-5 text-cine-accent"></i>
+                    Admin Password
+                </h2>
+                <button onclick="closePasswordModal()" class="w-8 h-8 rounded-full bg-white/5 hover:bg-cine-accent text-gray-300 hover:text-white flex items-center justify-center transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-gray-400 mb-4">Enter the admin password to unlock posting and deleting movies.</p>
+            <form id="passwordForm" class="space-y-4">
+                <div>
+                    <input
+                        type="password"
+                        id="adminPasswordInput"
+                        required
+                        placeholder="Enter password..."
+                        class="w-full bg-cine-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cine-accent focus:outline-none"
+                    >
+                    <p id="passwordError" class="hidden text-xs text-red-400 mt-1.5">Incorrect password. Please try again.</p>
+                </div>
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="closePasswordModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-sm font-medium transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-cine-accent hover:bg-cine-accentHover text-white text-sm font-semibold shadow-lg shadow-red-600/25 transition-all">
+                        Unlock
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import Firebase v10 Modular SDK via CDN
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            onSnapshot,
+            deleteDoc,
+            doc,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // Konfigurasi Firebase Anda
+        const firebaseConfig = {
+            apiKey: "AIzaSyCRLsUubgVtORoxtRXkHvftOLUAjrYfykA",
+            authDomain: "videos-8c271.firebaseapp.com",
+            projectId: "videos-8c271",
+            storageBucket: "videos-8c271.firebasestorage.app",
+            messagingSenderId: "114410080943",
+            appId: "1:114410080943:web:4ebc7c87612a1bae4c625a"
+        };
+
+        // Inisialisasi Firebase & Firestore
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const moviesCollection = collection(db, "movies");
+
+        // Fallback Movie Data (shown if Firestore is empty or blocked by rules)
+        const fallbackMovies = [
+            {
+                id: "local-1",
+                title: "Echoes of Nebula",
+                year: 2025,
+                rating: 8.9,
+                duration: "2h 28m",
+                genre: "Sci-Fi",
+                type: "movie",
+                popular: true,
+                poster: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80",
+                backdrop: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1600&q=80",
+                synopsis: "When a mysterious signal is detected from the edge of the galaxy, a veteran astronaut and a team of young scientists must venture through a wormhole to save humanity.",
+                cast: "Ario Bayu, Chelsea Islan, Reza Rahadian",
+                isLocal: true
+            },
+            {
+                id: "local-2",
+                title: "Shadows of Jakarta",
+                year: 2026,
+                rating: 8.5,
+                duration: "2h 05m",
+                genre: "Action",
+                type: "movie",
+                popular: true,
+                poster: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",
+                backdrop: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1600&q=80",
+                synopsis: "A former secret agent returns to his hometown to dismantle a criminal syndicate threatening the capital's security within 24 hours.",
+                cast: "Iko Uwais, Joe Taslim, Julie Estelle",
+                isLocal: true
+            },
+            {
+                id: "local-3",
+                title: "Sunset at the Edge",
+                year: 2025,
+                rating: 8.1,
+                duration: "1h 52m",
+                genre: "Drama",
+                type: "movie",
+                popular: false,
+                poster: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80",
+                backdrop: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80",
+                synopsis: "Two old friends reunite on a remote island and confront the past that separated them for ten years.",
+                cast: "Nicholas Saputra, Dian Sastrowardoyo",
+                isLocal: true
+            },
+            {
+                id: "local-4",
+                title: "Last Heartbeat",
+                year: 2026,
+                rating: 8.3,
+                duration: "1h 54m",
+                genre: "Action",
+                type: "movie",
+                popular: true,
+                poster: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80",
+                backdrop: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1600&q=80",
+                synopsis: "An undercover courier has 12 hours to deliver crucial evidence across the border while being hunted by international mercenaries.",
+                cast: "Vino G. Bastian, Marsha Timothy, Donny Alamsyah",
+                isLocal: true
+            }
+        ];
+
+        // App state
+        let movies = [...fallbackMovies];
+        let selectedMovie = null;
+        let currentNav = "all";
+        let searchQuery = "";
+        let isPlaying = false;
+        let isPaused = false;
+        let isMuted = false;
+        let progressInterval = null;
+        let currentProgress = 12;
+
+        // Admin Password Configuration (change this password as needed)
+        const ADMIN_PASSWORD = "admin123";
+        let isAdminUnlocked = false;
+        let pendingAdminAction = null;
+
+        function requireAdmin(actionCallback) {
+            if (isAdminUnlocked) {
+                actionCallback();
+                return;
+            }
+            pendingAdminAction = actionCallback;
+            const modal = document.getElementById('passwordModal');
+            const input = document.getElementById('adminPasswordInput');
+            const err = document.getElementById('passwordError');
+            err.classList.add('hidden');
+            input.value = "";
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => input.focus(), 50);
+            lucide.createIcons();
+        }
+
+        window.closePasswordModal = function closePasswordModal() {
+            document.getElementById('passwordModal').classList.add('hidden');
+            pendingAdminAction = null;
+            if (
+                document.getElementById('movieModal').classList.contains('hidden') &&
+                document.getElementById('addMovieModal').classList.contains('hidden')
+            ) {
+                document.body.style.overflow = '';
+            }
+        };
+
+        // Update indikator status Firebase di UI
+        function setStatus(text, colorClass) {
+            const el = document.getElementById('firebaseStatus');
+            if (!el) return;
+            el.innerHTML = `<span class="w-2 h-2 rounded-full ${colorClass}"></span>${text}`;
+        }
+
+        // Real-time Cloud Firestore Listener
+        onSnapshot(
+            moviesCollection,
+            (snapshot) => {
+                if (snapshot.empty) {
+                    movies = [...fallbackMovies];
+                    setStatus("Firebase connected (Showing sample data)", "bg-blue-400");
+                } else {
+                    movies = snapshot.docs.map((d) => ({
+                        id: d.id,
+                        ...d.data(),
+                        isLocal: false
+                    }));
+                    setStatus(`Firebase Real-time • ${movies.length} movies`, "bg-emerald-400");
+                }
+                renderMovies();
+            },
+            (error) => {
+                console.error("Firestore error:", error);
+                movies = [...fallbackMovies];
+                setStatus("Offline Mode / Fallback (check Firestore rules)", "bg-red-400");
+                renderMovies();
+            }
+        );
+
+        // Expose functions to global window for inline HTML onclick handlers
+        window.setActiveNav = function setActiveNav() {
+            currentNav = "all";
+            renderMovies();
+        };
+
+        window.resetFilters = function resetFilters() {
+            currentNav = "all";
+            searchQuery = "";
+            document.getElementById('searchInput').value = "";
+            document.getElementById('clearSearch').classList.add('hidden');
+            renderMovies();
+        };
+
+        window.openAddModal = function openAddModal() {
+            requireAdmin(() => {
+                document.getElementById('addMovieModal').classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+                lucide.createIcons();
+            });
+        };
+
+        window.closeAddModal = function closeAddModal() {
+            document.getElementById('addMovieModal').classList.add('hidden');
+            document.body.style.overflow = '';
+            document.getElementById('addMovieForm').reset();
+        };
+
+        // Render Grid Kartu Film
+        function renderMovies() {
+            const grid = document.getElementById('movieGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            const query = searchQuery.trim().toLowerCase();
+            const filtered = movies.filter(movie => {
+                if (!query) return true;
+                return (
+                    (movie.title || "").toLowerCase().includes(query) ||
+                    (movie.genre || "").toLowerCase().includes(query) ||
+                    (movie.cast || "").toLowerCase().includes(query)
+                );
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = "";
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            grid.innerHTML = filtered.map(movie => {
+                const safeTitle = String(movie.title || 'Untitled').replace(/"/g, '&quot;');
+                const posterUrl = movie.poster || `https://placehold.co/400x600/1c1c22/ffffff?text=${encodeURIComponent(movie.title || 'Movie')}`;
+                return `
+                    <article
+                        onclick="openModal('${movie.id}', false)"
+                        class="group relative flex flex-col bg-cine-card rounded-2xl overflow-hidden border border-white/5 hover:border-cine-accent/50 cursor-pointer transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-red-900/20"
+                    >
+                        <div class="relative aspect-[2/3] overflow-hidden bg-zinc-900">
+                            <img
+                                src="${posterUrl}"
+                                alt="${safeTitle}"
+                                loading="lazy"
+                                onerror="this.onerror=null;this.src='https://placehold.co/400x600/1c1c22/ffffff?text=Poster';"
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            >
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent opacity-60 group-hover:opacity-90 transition-opacity"></div>
+
+                            <!-- Rating Badge -->
+                            <div class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[11px] font-bold text-amber-400 border border-white/10">
+                                <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                                ${movie.rating ?? '-'}
+                            </div>
+
+                            <!-- Hover Play Button -->
+                            <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <div class="w-12 h-12 rounded-full bg-cine-accent text-white flex items-center justify-center shadow-lg shadow-red-600/40 transform scale-90 group-hover:scale-100 transition-transform">
+                                    <i data-lucide="play" class="w-5 h-5 fill-white ml-0.5"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 flex-1 flex flex-col justify-between">
+                            <h3 class="font-semibold text-sm text-white line-clamp-1 group-hover:text-cine-accent transition-colors mb-1">${movie.title || 'Untitled'}</h3>
+                            <div class="flex items-center justify-between text-[11px] text-gray-400">
+                                <span>${movie.year || '-'}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-white/5 text-gray-300">${movie.genre || 'General'}</span>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // Open Movie Detail Modal
+        window.openModal = function openModal(movieId, autoPlay = false) {
+            const movie = movies.find(m => String(m.id) === String(movieId));
+            if (!movie) return;
+            selectedMovie = movie;
+
+            document.getElementById('modalBackdrop').src = movie.backdrop || movie.poster || `https://placehold.co/1200x675/1c1c22/ffffff?text=${encodeURIComponent(movie.title || 'Movie')}`;
+            document.getElementById('modalPoster').src = movie.poster || `https://placehold.co/400x600/1c1c22/ffffff?text=${encodeURIComponent(movie.title || 'Movie')}`;
+            document.getElementById('modalTitle').textContent = movie.title || 'Untitled';
+            document.getElementById('modalGenre').textContent = movie.genre || 'General';
+            document.getElementById('modalType').textContent = movie.type === 'series' ? 'Series' : 'Movie';
+            document.getElementById('modalRating').textContent = movie.rating ?? '-';
+            document.getElementById('modalYear').innerHTML = `<i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${movie.year || '-'}`;
+            document.getElementById('modalDuration').innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5"></i> ${movie.duration || '-'}`;
+            document.getElementById('modalSynopsis').textContent = movie.synopsis || 'No synopsis available.';
+            document.getElementById('modalCast').textContent = movie.cast || '-';
+            document.getElementById('playerTitle').textContent = `Playing: ${movie.title || 'Movie'}`;
+
+            const deleteBtn = document.getElementById('deleteMovieBtn');
+            if (!movie.isLocal) {
+                deleteBtn.classList.remove('hidden');
+            } else {
+                deleteBtn.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('movieModal');
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            if (autoPlay) {
+                window.togglePlayVideo(true);
+            } else {
+                window.togglePlayVideo(false);
+            }
+            lucide.createIcons();
+        };
+
+        // Close Movie Detail Modal
+        window.closeModal = function closeModal() {
+            const modal = document.getElementById('movieModal');
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+            window.togglePlayVideo(false);
+            selectedMovie = null;
+        };
+
+        // Delete Movie from Firebase Firestore (Admin Protected)
+        window.deleteCurrentMovie = function deleteCurrentMovie() {
+            if (!selectedMovie || selectedMovie.isLocal) return;
+            const movieToDelete = selectedMovie;
+            requireAdmin(async () => {
+                try {
+                    await deleteDoc(doc(db, "movies", movieToDelete.id));
+                    window.closeModal();
+                } catch (err) {
+                    console.error("Failed to delete movie:", err);
+                    setStatus("Failed to delete from Firebase (check Firestore rules)", "bg-red-400");
+                }
+            });
+        };
+
+        // Kontrol Mock & Real Video Player
+        function getYouTubeEmbedUrl(url) {
+            if (!url) return null;
+            const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            return match ? `https://www.youtube.com/embed/${match[1]}?autoplay=1&rel=0` : null;
+        }
+
+        window.togglePlayVideo = function togglePlayVideo(play) {
+            const mockPlayer = document.getElementById('mockPlayer');
+            const overlay = document.getElementById('modalBackdropOverlay');
+            const realContainer = document.getElementById('realPlayerContainer');
+            const mockBody = document.getElementById('mockPlayerBody');
+            const mockControls = document.getElementById('mockPlayerControls');
+            isPlaying = play;
+
+            if (play) {
+                mockPlayer.classList.remove('hidden');
+                overlay.classList.add('hidden');
+                const videoUrl = (selectedMovie && selectedMovie.videoUrl) ? selectedMovie.videoUrl.trim() : "";
+
+                if (videoUrl) {
+                    const ytEmbed = getYouTubeEmbedUrl(videoUrl);
+                    mockBody.classList.add('hidden');
+                    mockControls.classList.add('hidden');
+                    realContainer.classList.remove('hidden');
+                    stopProgressTimer();
+
+                    if (ytEmbed) {
+                        realContainer.innerHTML = `<iframe src="${ytEmbed}" class="w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+                    } else if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(videoUrl)) {
+                        realContainer.innerHTML = `<video src="${videoUrl}" controls autoplay playsinline class="w-full h-full bg-black object-contain"></video>`;
+                    } else {
+                        realContainer.innerHTML = `<iframe src="${videoUrl}" class="w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+                    }
+                } else {
+                    realContainer.classList.add('hidden');
+                    realContainer.innerHTML = "";
+                    mockBody.classList.remove('hidden');
+                    mockControls.classList.remove('hidden');
+                    isPaused = false;
+                    currentProgress = 12;
+                    updatePlayerUI();
+                    startProgressTimer();
+                }
+            } else {
+                mockPlayer.classList.add('hidden');
+                overlay.classList.remove('hidden');
+                realContainer.classList.add('hidden');
+                realContainer.innerHTML = "";
+                stopProgressTimer();
+            }
+        };
+
+        window.togglePause = function togglePause() {
+            isPaused = !isPaused;
+            updatePlayerUI();
+        };
+
+        window.toggleMute = function toggleMute() {
+            isMuted = !isMuted;
+            const muteBtn = document.getElementById('muteBtn');
+            muteBtn.innerHTML = isMuted
+                ? '<i data-lucide="volume-x" class="w-5 h-5 text-red-400"></i>'
+                : '<i data-lucide="volume-2" class="w-5 h-5"></i>';
+            lucide.createIcons();
+        };
+
+        window.seekVideo = function seekVideo(e) {
+            const track = document.getElementById('progressTrack');
+            const rect = track.getBoundingClientRect();
+            const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            currentProgress = pos * 100;
+            document.getElementById('progressBar').style.width = `${currentProgress}%`;
+            updateTimeText();
+        };
+
+        function updatePlayerUI() {
+            const centerIcon = document.getElementById('playerCenterIcon');
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const statusText = document.getElementById('playerStatusText');
+
+            if (isPaused) {
+                centerIcon.innerHTML = '<i data-lucide="play" class="w-7 h-7 text-white fill-white ml-0.5"></i>';
+                playPauseBtn.innerHTML = '<i data-lucide="play" class="w-5 h-5 fill-current"></i>';
+                statusText.textContent = "Paused";
+            } else {
+                centerIcon.innerHTML = '<i data-lucide="pause" class="w-7 h-7 text-white"></i>';
+                playPauseBtn.innerHTML = '<i data-lucide="pause" class="w-5 h-5"></i>';
+                statusText.textContent = "HD Streaming Simulation • 1080p";
+            }
+            lucide.createIcons();
+        }
+
+        function updateTimeText() {
+            const totalSeconds = 120;
+            const currentSec = Math.floor((currentProgress / 100) * totalSeconds);
+            const mins = String(Math.floor(currentSec / 60)).padStart(2, '0');
+            const secs = String(currentSec % 60).padStart(2, '0');
+            document.getElementById('timeDisplay').textContent = `${mins}:${secs} / 02:00`;
+        }
+
+        function startProgressTimer() {
+            stopProgressTimer();
+            progressInterval = setInterval(() => {
+                if (!isPaused && isPlaying) {
+                    currentProgress += 0.5;
+                    if (currentProgress >= 100) {
+                        currentProgress = 0;
+                    }
+                    document.getElementById('progressBar').style.width = `${currentProgress}%`;
+                    updateTimeText();
+                }
+            }, 500);
+        }
+
+        function stopProgressTimer() {
+            if (progressInterval) {
+                clearInterval(progressInterval);
+                progressInterval = null;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderMovies();
+            lucide.createIcons();
+
+            // Submit Admin Password Form
+            document.getElementById('passwordForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('adminPasswordInput');
+                const err = document.getElementById('passwordError');
+                if (input.value === ADMIN_PASSWORD) {
+                    isAdminUnlocked = true;
+                    err.classList.add('hidden');
+                    const action = pendingAdminAction;
+                    window.closePasswordModal();
+                    if (typeof action === 'function') action();
+                } else {
+                    err.classList.remove('hidden');
+                    input.focus();
+                    input.select();
+                }
+            });
+
+            // Submit Add Movie Form to Firebase Firestore
+            document.getElementById('addMovieForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const submitBtn = document.getElementById('submitMovieBtn');
+                const posterInput = document.getElementById('inputPoster');
+                const posterError = document.getElementById('posterError');
+                const posterUrl = posterInput.value.trim();
+
+                if (!posterUrl) {
+                    posterError.classList.remove('hidden');
+                    posterInput.focus();
+                    return;
+                }
+                posterError.classList.add('hidden');
+
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Saving...";
+
+                const title = document.getElementById('inputTitle').value.trim();
+
+                try {
+                    await addDoc(moviesCollection, {
+                        title,
+                        year: Number(document.getElementById('inputYear').value) || 2026,
+                        rating: Number(document.getElementById('inputRating').value) || 8.0,
+                        genre: document.getElementById('inputGenre').value.trim() || "Drama",
+                        duration: document.getElementById('inputDuration').value.trim() || "2h 00m",
+                        type: "movie",
+                        popular: true,
+                        poster: posterUrl,
+                        backdrop: posterUrl,
+                        videoUrl: document.getElementById('inputVideoUrl').value.trim(),
+                        synopsis: document.getElementById('inputSynopsis').value.trim() || "No synopsis available.",
+                        cast: document.getElementById('inputCast').value.trim() || "-",
+                        createdAt: serverTimestamp()
+                    });
+                    window.closeAddModal();
+                } catch (err) {
+                    console.error("Failed to add movie:", err);
+                    setStatus("Failed to save to Firebase (check Firestore rules)", "bg-red-400");
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Save Movie";
+                }
+            });
+
+            // Pencarian Real-time
+            const searchInput = document.getElementById('searchInput');
+            const clearBtn = document.getElementById('clearSearch');
+
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                if (searchQuery.length > 0) {
+                    clearBtn.classList.remove('hidden');
+                } else {
+                    clearBtn.classList.add('hidden');
+                }
+                renderMovies();
+            });
+
+            clearBtn.addEventListener('click', () => {
+                searchInput.value = "";
+                searchQuery = "";
+                clearBtn.classList.add('hidden');
+                renderMovies();
+                searchInput.focus();
+            });
+
+            // Tutup modal saat klik area luar atau tekan Escape
+            document.getElementById('movieModal').addEventListener('click', (e) => {
+                if (e.target.id === 'movieModal') window.closeModal();
+            });
+            document.getElementById('addMovieModal').addEventListener('click', (e) => {
+                if (e.target.id === 'addMovieModal') window.closeAddModal();
+            });
+            document.getElementById('passwordModal').addEventListener('click', (e) => {
+                if (e.target.id === 'passwordModal') window.closePasswordModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    window.closePasswordModal();
+                    window.closeModal();
+                    window.closeAddModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
