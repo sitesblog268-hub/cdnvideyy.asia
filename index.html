@@ -315,9 +315,13 @@
 
             <form id="addMovieForm" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-medium text-gray-300 mb-1">Poster Image URL *</label>
-                    <input type="url" id="inputPoster" required placeholder="https://example.com/poster.jpg" class="w-full bg-cine-card border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cine-accent focus:outline-none">
-                    <p id="posterError" class="hidden text-xs text-red-400 mt-1">Poster image URL is required before uploading.</p>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">Poster Image (Upload File) *</label>
+                    <input type="file" id="inputPosterFile" accept="image/*" required class="w-full bg-cine-card border border-white/10 rounded-xl px-3.5 py-2 text-sm text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-cine-accent file:text-white hover:file:bg-cine-accentHover cursor-pointer focus:border-cine-accent focus:outline-none">
+                    <div id="posterPreviewWrapper" class="hidden mt-3 flex items-center gap-3 p-2 rounded-xl bg-white/5 border border-white/10">
+                        <img id="posterPreview" src="" alt="Preview" class="w-14 h-20 object-cover rounded-lg border border-white/10">
+                        <span class="text-xs text-gray-400">Image ready to upload (auto-compressed).</span>
+                    </div>
+                    <p id="posterError" class="hidden text-xs text-red-400 mt-1">Please select a poster image file before uploading.</p>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-300 mb-1">Video URL (MP4 / YouTube / Embed)</label>
@@ -573,28 +577,57 @@
             document.getElementById('addMovieModal').classList.add('hidden');
             document.body.style.overflow = '';
             document.getElementById('addMovieForm').reset();
+            const previewWrapper = document.getElementById('posterPreviewWrapper');
+            const previewImg = document.getElementById('posterPreview');
+            if (previewWrapper) previewWrapper.classList.add('hidden');
+            if (previewImg) previewImg.src = '';
+            selectedPosterDataUrl = "";
         };
 
-        // Render Grid Kartu Film
+        // Compress uploaded image file to a lightweight Data URL for Firestore storage
+        let selectedPosterDataUrl = "";
+        function compressImageFile(file, maxWidth = 600, quality = 0.8) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const scale = Math.min(1, maxWidth / img.width);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = event.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Render Movie Cards Grid
         function renderMovies() {
             const grid = document.getElementById('movieGrid');
             const emptyState = document.getElementById('emptyState');
+            if (!grid || !emptyState) return;
 
             const query = searchQuery.trim().toLowerCase();
             const filtered = movies.filter(movie => {
                 if (!query) return true;
-                return (
-                    (movie.title || "").toLowerCase().includes(query) ||
-                    (movie.genre || "").toLowerCase().includes(query) ||
-                    (movie.cast || "").toLowerCase().includes(query)
-                );
+                const title = String(movie.title || '').toLowerCase();
+                const genre = String(movie.genre || '').toLowerCase();
+                return title.includes(query) || genre.includes(query);
             });
 
             if (filtered.length === 0) {
-                grid.innerHTML = "";
+                grid.innerHTML = '';
                 grid.classList.add('hidden');
                 emptyState.classList.remove('hidden');
                 emptyState.classList.add('flex');
+                lucide.createIcons();
                 return;
             }
 
@@ -831,11 +864,12 @@
             }
         }
 
+        // Event Listeners Initialization
         document.addEventListener('DOMContentLoaded', () => {
             renderMovies();
             lucide.createIcons();
 
-            // Submit Admin Password Form
+            // Admin Password Form
             document.getElementById('passwordForm').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const input = document.getElementById('adminPasswordInput');
@@ -848,8 +882,33 @@
                     if (typeof action === 'function') action();
                 } else {
                     err.classList.remove('hidden');
-                    input.focus();
                     input.select();
+                }
+            });
+
+            // Handle Poster Image File Selection & Preview
+            const posterFileInput = document.getElementById('inputPosterFile');
+            const posterPreviewWrapper = document.getElementById('posterPreviewWrapper');
+            const posterPreview = document.getElementById('posterPreview');
+            const posterError = document.getElementById('posterError');
+
+            posterFileInput.addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) {
+                    selectedPosterDataUrl = "";
+                    posterPreviewWrapper.classList.add('hidden');
+                    return;
+                }
+                try {
+                    selectedPosterDataUrl = await compressImageFile(file);
+                    posterPreview.src = selectedPosterDataUrl;
+                    posterPreviewWrapper.classList.remove('hidden');
+                    posterError.classList.add('hidden');
+                } catch (err) {
+                    console.error("Image compression failed:", err);
+                    selectedPosterDataUrl = "";
+                    posterError.textContent = "Failed to read image file. Please try another image.";
+                    posterError.classList.remove('hidden');
                 }
             });
 
@@ -857,13 +916,11 @@
             document.getElementById('addMovieForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const submitBtn = document.getElementById('submitMovieBtn');
-                const posterInput = document.getElementById('inputPoster');
-                const posterError = document.getElementById('posterError');
-                const posterUrl = posterInput.value.trim();
 
-                if (!posterUrl) {
+                if (!selectedPosterDataUrl) {
+                    posterError.textContent = "Please select a poster image file before uploading.";
                     posterError.classList.remove('hidden');
-                    posterInput.focus();
+                    posterFileInput.focus();
                     return;
                 }
                 posterError.classList.add('hidden');
@@ -871,19 +928,20 @@
                 submitBtn.disabled = true;
                 submitBtn.textContent = "Saving...";
 
-                const title = document.getElementById('inputTitle').value.trim();
+                const titleEl = document.getElementById('inputTitle');
+                const title = titleEl ? titleEl.value.trim() : "Untitled Movie";
 
                 try {
                     await addDoc(moviesCollection, {
                         title,
-                        year: Number(document.getElementById('inputYear').value) || 2026,
-                        rating: Number(document.getElementById('inputRating').value) || 8.0,
-                        genre: document.getElementById('inputGenre').value.trim() || "Drama",
-                        duration: document.getElementById('inputDuration').value.trim() || "2h 00m",
+                        year: Number(document.getElementById('inputYear')?.value) || 2026,
+                        rating: Number(document.getElementById('inputRating')?.value) || 8.0,
+                        genre: document.getElementById('inputGenre')?.value.trim() || "Drama",
+                        duration: document.getElementById('inputDuration')?.value.trim() || "2h 00m",
                         type: "movie",
                         popular: true,
-                        poster: posterUrl,
-                        backdrop: posterUrl,
+                        poster: selectedPosterDataUrl,
+                        backdrop: selectedPosterDataUrl,
                         videoUrl: document.getElementById('inputVideoUrl').value.trim(),
                         synopsis: document.getElementById('inputSynopsis').value.trim() || "No synopsis available.",
                         cast: document.getElementById('inputCast').value.trim() || "-",
