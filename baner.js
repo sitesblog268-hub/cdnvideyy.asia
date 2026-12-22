@@ -5,17 +5,24 @@
   function mount(videoId) {
     const container = document.getElementById("videoBannerAd");
     if (!container) return;
-    if (currentVideoId === videoId && container.querySelector("iframe")) return;
+    if (currentVideoId === videoId && container.dataset.mounted === "true") return;
 
     container.innerHTML = "";
-    const iframe = document.createElement("iframe");
-    iframe.style.width = "100%";
-    iframe.style.minHeight = "90px";
-    iframe.style.border = "0";
-    iframe.loading = "lazy";
-    iframe.referrerPolicy = "origin";
-    iframe.srcdoc = `<!doctype html><html><body style="margin:0;display:flex;justify-content:center;align-items:center;background:transparent;"><script data-cfasync="false" async src="${BANNER_SRC}"></script></body></html>`;
-    container.appendChild(iframe);
+    const holder = document.createElement("div");
+    holder.style.width = "100%";
+    holder.style.display = "flex";
+    holder.style.justifyContent = "center";
+    holder.style.alignItems = "center";
+
+    const script = document.createElement("script");
+    script.type = "text/javascript";
+    script.async = true;
+    script.src = BANNER_SRC;
+    script.setAttribute("data-cfasync", "false");
+
+    holder.appendChild(script);
+    container.appendChild(holder);
+    container.dataset.mounted = "true";
     currentVideoId = videoId || "player";
   }
 
@@ -23,6 +30,7 @@
     const container = document.getElementById("videoBannerAd");
     if (!container) return;
     container.innerHTML = "";
+    container.dataset.mounted = "false";
     currentVideoId = "";
   }
 
