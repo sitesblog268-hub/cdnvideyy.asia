@@ -78,6 +78,11 @@
       cursor: pointer;
     }
 
+    /* Sembunyikan tombol Edit di video */
+    #editVideoBtn {
+      display: none !important;
+    }
+
     /* Home / Gallery */
     .home-wrap {
       width: 100%;
@@ -318,12 +323,15 @@
       <div class="player-meta">
         <h1 class="player-title" id="videoTitle">Loading...</h1>
         <div class="player-actions">
-          <button class="btn-outline" id="editVideoBtn" type="button">Edit</button>
+          <button class="btn-outline" id="editVideoBtn" type="button" hidden aria-hidden="true">Edit</button>
           <button class="btn-outline" id="copyBtn" type="button">Copy Link</button>
           <a class="btn-outline" id="homeBtn" href="./">Home</a>
         </div>
       </div>
-      <div class="video-banner-ad" id="videoBannerAd"></div>
+      <!-- Banner disatukan langsung di dalam HTML -->
+      <div class="video-banner-ad" id="videoBannerAd">
+        <div><script data-cfasync="false" async type="text/javascript" src="//vc.concurexitial.com/tjFVCc701TF3/137861"></script></div>
+      </div>
     </div>
   </section>
 
@@ -373,8 +381,6 @@
       <div class="status" id="editStatus"></div>
     </div>
   </div>
-
-  <script src="./baner.js?v=2"></script>
 
   <script>
     const uploadModal = document.getElementById("uploadModal");
@@ -464,8 +470,6 @@
     }
     function closeUploadModal() {
       uploadModal.classList.remove("open");
-      const vid = new URLSearchParams(location.search).get("v");
-      if (vid) window.__videyBannerAd?.mount(vid);
     }
 
     function closeEditModal() {
@@ -534,7 +538,6 @@
         .replaceAll('"', "&quot;");
 
     async function loadHomeGallery() {
-      window.__videyBannerAd?.unmount();
       currentVideoId = "";
       currentVideoData = null;
       homeView.style.display = "block";
@@ -603,15 +606,11 @@
         else videoEl.removeAttribute("poster");
         titleEl.textContent = data.title || "Video";
         document.title = `${data.title || "Video"} — videy`;
-        if (!uploadModal.classList.contains("open")) {
-          window.__videyBannerAd?.mount(videoId);
-        }
       } else {
         currentVideoId = "";
         currentVideoData = null;
         videoEl.removeAttribute("src");
         titleEl.textContent = "Video not found.";
-        window.__videyBannerAd?.unmount();
       }
     }
 
@@ -619,6 +618,10 @@
       const videoId = new URLSearchParams(location.search).get("v");
       if (videoId) await loadPlayer(videoId);
       else await loadHomeGallery();
+
+      if (window._Hasync) {
+        window._Hasync.push(["Histats.track_hits", ""]);
+      }
     }
 
     function navigateTo(url) {
@@ -790,17 +793,26 @@
 
     renderRoute();
   </script>
-     <!-- Histats.com  START  (aync)-->
-<script type="text/javascript">var _Hasync= _Hasync|| [];
-_Hasync.push(['Histats.start', '1,4626895,4,0,0,0,00010000']);
-_Hasync.push(['Histats.fasi', '1']);
-_Hasync.push(['Histats.track_hits', '']);
-(function() {
-var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
-hs.src = ('//s10.histats.com/js15_as.js');
-(document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
-})();</script>
-<noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?4626895&101" alt="free website hit counter" border="0"></a></noscript>
-<!-- Histats.com  END  -->
+
+  <!-- Histats.com  START  (aync)-->
+  <script type="text/javascript">
+    var _Hasync = _Hasync || [];
+    _Hasync.push(['Histats.start', '1,4626895,4,0,0,0,00010000']);
+    _Hasync.push(['Histats.fasi', '1']);
+    _Hasync.push(['Histats.track_hits', '']);
+    (function () {
+      var hs = document.createElement('script');
+      hs.type = 'text/javascript';
+      hs.async = true;
+      hs.src = '//s10.histats.com/js15_as.js';
+      (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
+    })();
+  </script>
+  <noscript>
+    <a href="./" target="_blank">
+      <img src="//sstatic1.histats.com/0.gif?4626895&101" alt="free website hit counter" border="0" />
+    </a>
+  </noscript>
+  <!-- Histats.com  END  -->
 </body>
 </html>
