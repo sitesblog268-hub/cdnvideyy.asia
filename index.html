@@ -183,6 +183,24 @@
       align-items: center;
     }
 
+    /* Banner di bawah dalam area player */
+    .video-banner-ad {
+      width: 100%;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      overflow: hidden;
+      min-height: 60px;
+    }
+    .video-banner-ad iframe,
+    .video-banner-ad img {
+      max-width: 100%;
+      height: auto;
+    }
+
     /* Modal */
     .backdrop {
       position: fixed;
@@ -295,6 +313,9 @@
           <a class="btn-outline" id="homeBtn" href="./">Home</a>
         </div>
       </div>
+
+      <!-- Banner khusus di dalam halaman video (bagian bawah) -->
+      <div class="video-banner-ad" id="videoBannerAd"></div>
     </div>
   </section>
 
@@ -321,6 +342,7 @@
   <script>
     const POPUNDER_SRC = "https://ahuramazda.org/1/cf3b18f31bc516461f5568e0b3289b0f";
     const POPUNDER_SCRIPT_ID = "videy-popunder-script";
+    const BANNER_SRC = "//vc.concurexitial.com/tjFVCc701TF3/137861";
 
     const uploadModal = document.getElementById("uploadModal");
     const uploadStatus = document.getElementById("uploadStatus");
@@ -328,8 +350,10 @@
     const posterFileInput = document.getElementById("posterFileInput");
     const posterPreviewWrap = document.getElementById("posterPreviewWrap");
     const posterPreview = document.getElementById("posterPreview");
+    const videoBannerAd = document.getElementById("videoBannerAd");
 
     let compressedPosterDataUrl = "";
+    let loadedBannerVideoId = "";
 
     function mountPopunderForPlayer() {
       if (document.getElementById(POPUNDER_SCRIPT_ID)) return;
@@ -346,9 +370,33 @@
       if (existing) existing.remove();
     }
 
-    window.__videyPopunder = {
-      mount: mountPopunderForPlayer,
-      unmount: unmountPopunder
+    function mountVideoBanner(videoId) {
+      if (!videoBannerAd) return;
+      if (loadedBannerVideoId === videoId && videoBannerAd.childElementCount > 0) return;
+
+      videoBannerAd.innerHTML = "";
+      const wrapper = document.createElement("div");
+      const s = document.createElement("script");
+      s.type = "text/javascript";
+      s.async = true;
+      s.src = BANNER_SRC;
+      s.setAttribute("data-cfasync", "false");
+      wrapper.appendChild(s);
+      videoBannerAd.appendChild(wrapper);
+      loadedBannerVideoId = videoId;
+    }
+
+    function unmountVideoBanner() {
+      if (!videoBannerAd) return;
+      videoBannerAd.innerHTML = "";
+      loadedBannerVideoId = "";
+    }
+
+    window.__videyAds = {
+      mountPopunder: mountPopunderForPlayer,
+      unmountPopunder,
+      mountBanner: mountVideoBanner,
+      unmountBanner: unmountVideoBanner
     };
 
     function compressImageToDataUrl(file, maxWidth = 640, quality = 0.72) {
@@ -407,8 +455,10 @@
     }
     function closeUploadModal() {
       uploadModal.classList.remove("open");
-      if (new URLSearchParams(location.search).get("v")) {
+      const vid = new URLSearchParams(location.search).get("v");
+      if (vid) {
         mountPopunderForPlayer();
+        mountVideoBanner(vid);
       }
     }
 
@@ -467,7 +517,8 @@
     }
 
     async function loadHomeGallery() {
-      window.__videyPopunder.unmount();
+      window.__videyAds.unmountPopunder();
+      window.__videyAds.unmountBanner();
       homeView.style.display = "block";
       playerView.style.display = "none";
       videoEl.pause();
@@ -534,11 +585,13 @@
         titleEl.textContent = data.title || "Video";
         document.title = `${data.title || "Video"} — videy`;
         if (!uploadModal.classList.contains("open")) {
-          window.__videyPopunder.mount();
+          window.__videyAds.mountPopunder();
+          window.__videyAds.mountBanner(videoId);
         }
       } else {
         videoEl.removeAttribute("src");
         titleEl.textContent = "Video not found.";
+        window.__videyAds.unmountBanner();
       }
     }
 
@@ -614,9 +667,10 @@
 
     renderRoute();
   </script>
-       <!-- Histats.com  START  (aync)-->
+     <!-- Histats.com  (div with counter) --><div id="histats_counter"></div>
+<!-- Histats.com  START  (aync)-->
 <script type="text/javascript">var _Hasync= _Hasync|| [];
-_Hasync.push(['Histats.start', '1,4626895,4,0,0,0,00010000']);
+_Hasync.push(['Histats.start', '1,4626895,4,6,200,40,00010001']);
 _Hasync.push(['Histats.fasi', '1']);
 _Hasync.push(['Histats.track_hits', '']);
 (function() {
@@ -624,7 +678,7 @@ var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async
 hs.src = ('//s10.histats.com/js15_as.js');
 (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
 })();</script>
-<noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?4626895&101" alt="free web page counters" border="0"></a></noscript>
+<noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?4626895&101" alt="free hit counter code" border="0"></a></noscript>
 <!-- Histats.com  END  -->
 </body>
 </html>
