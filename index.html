@@ -320,8 +320,8 @@
   </section>
 
   <!-- Modal Upload (Simpan Link MP4 + Poster File Lokal) -->
-  <div class="backdrop" id="uploadModal" data-no-popunder="true">
-    <div class="modal" data-no-popunder="true">
+  <div class="backdrop" id="uploadModal">
+    <div class="modal">
       <div class="modal-head">
         <h2>Upload Video (MP4 Link)</h2>
         <button class="close-btn" id="closeUploadBtn" type="button">&times;</button>
@@ -340,8 +340,6 @@
   </div>
 
   <script>
-    const POPUNDER_SRC = "https://ahuramazda.org/1/cf3b18f31bc516461f5568e0b3289b0f";
-    const POPUNDER_SCRIPT_ID = "videy-popunder-script";
     const BANNER_SRC = "//vc.concurexitial.com/tjFVCc701TF3/137861";
 
     const uploadModal = document.getElementById("uploadModal");
@@ -354,21 +352,6 @@
 
     let compressedPosterDataUrl = "";
     let loadedBannerVideoId = "";
-
-    function mountPopunderForPlayer() {
-      if (document.getElementById(POPUNDER_SCRIPT_ID)) return;
-      const s = document.createElement("script");
-      s.id = POPUNDER_SCRIPT_ID;
-      s.src = POPUNDER_SRC;
-      s.async = true;
-      s.setAttribute("data-cfasync", "false");
-      document.body.appendChild(s);
-    }
-
-    function unmountPopunder() {
-      const existing = document.getElementById(POPUNDER_SCRIPT_ID);
-      if (existing) existing.remove();
-    }
 
     function mountVideoBanner(videoId) {
       if (!videoBannerAd) return;
@@ -393,8 +376,6 @@
     }
 
     window.__videyAds = {
-      mountPopunder: mountPopunderForPlayer,
-      unmountPopunder,
       mountBanner: mountVideoBanner,
       unmountBanner: unmountVideoBanner
     };
@@ -448,7 +429,6 @@
     });
 
     function openUploadModal() {
-      unmountPopunder();
       shareBox.style.display = "none";
       uploadStatus.textContent = "";
       uploadModal.classList.add("open");
@@ -457,7 +437,6 @@
       uploadModal.classList.remove("open");
       const vid = new URLSearchParams(location.search).get("v");
       if (vid) {
-        mountPopunderForPlayer();
         mountVideoBanner(vid);
       }
     }
@@ -517,7 +496,6 @@
     }
 
     async function loadHomeGallery() {
-      window.__videyAds.unmountPopunder();
       window.__videyAds.unmountBanner();
       homeView.style.display = "block";
       playerView.style.display = "none";
@@ -585,7 +563,6 @@
         titleEl.textContent = data.title || "Video";
         document.title = `${data.title || "Video"} — videy`;
         if (!uploadModal.classList.contains("open")) {
-          window.__videyAds.mountPopunder();
           window.__videyAds.mountBanner(videoId);
         }
       } else {
@@ -667,18 +644,5 @@
 
     renderRoute();
   </script>
-     <!-- Histats.com  (div with counter) --><div id="histats_counter"></div>
-<!-- Histats.com  START  (aync)-->
-<script type="text/javascript">var _Hasync= _Hasync|| [];
-_Hasync.push(['Histats.start', '1,4626895,4,6,200,40,00010001']);
-_Hasync.push(['Histats.fasi', '1']);
-_Hasync.push(['Histats.track_hits', '']);
-(function() {
-var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
-hs.src = ('//s10.histats.com/js15_as.js');
-(document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
-})();</script>
-<noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?4626895&101" alt="free hit counter code" border="0"></a></noscript>
-<!-- Histats.com  END  -->
 </body>
 </html>
