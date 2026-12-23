@@ -44,6 +44,11 @@
       color: var(--ink);
       text-decoration: none;
     }
+    .brand.is-locked {
+      pointer-events: none;
+      cursor: default;
+      opacity: 0.85;
+    }
     .nav-actions {
       display: flex;
       align-items: center;
@@ -389,6 +394,7 @@
     const uploadStatus = document.getElementById("uploadStatus");
     const editStatus = document.getElementById("editStatus");
     const shareBox = document.getElementById("shareBox");
+    const brandLink = document.getElementById("brandLink");
 
     const videoSlugInput = document.getElementById("videoSlugInput");
     const slugPreview = document.getElementById("slugPreview");
@@ -410,8 +416,21 @@
       savedRecordId: "",
       savedRecordData: null,
       isUploadSession: false,
-      slugConflict: false
+      slugConflict: false,
+      videoStarted: false
     };
+
+    function setBrandLocked(locked) {
+      window.__videyState.videoStarted = locked;
+      brandLink.classList.toggle("is-locked", locked);
+      brandLink.setAttribute("aria-disabled", locked ? "true" : "false");
+      if (locked) {
+        brandLink.dataset.lockedHref = brandLink.getAttribute("href") || "./";
+        brandLink.removeAttribute("href");
+      } else if (brandLink.dataset.lockedHref) {
+        brandLink.setAttribute("href", brandLink.dataset.lockedHref);
+      }
+    }
 
     function sanitizeSlugClient(raw) {
       return String(raw || "")
@@ -618,7 +637,9 @@
         .replace(/[^a-z0-9_-]+/g, "-")
         .replace(/^-+|-+$/g, "");
 
-    // Pengecekan real-time apakah kode tautan sudah dipakai sebelumnya
+    videoEl.addEventListener("play", () => setBrandLocked(true));
+    videoEl.addEventListener("playing", () => setBrandLocked(true));
+
     window.__checkSlugAvailability = () => {
       clearTimeout(slugCheckTimer);
       const raw = videoSlugInput.value.trim();
@@ -718,6 +739,7 @@
     function loadHomeHero() {
       currentVideoId = "";
       currentVideoData = null;
+      setBrandLocked(false);
       homeView.style.display = "flex";
       playerView.style.display = "none";
       videoEl.pause();
@@ -728,6 +750,7 @@
     async function loadPlayer(videoId) {
       homeView.style.display = "none";
       playerView.style.display = "block";
+      setBrandLocked(false);
       window.__videyState.isUploadSession = false;
 
       const titleEl = document.getElementById("videoTitle");
@@ -770,8 +793,9 @@
       renderRoute();
     }
 
-    document.getElementById("brandLink").addEventListener("click", (e) => {
+    brandLink.addEventListener("click", (e) => {
       e.preventDefault();
+      if (window.__videyState.videoStarted) return;
       navigateTo(getBaseUrl());
     });
     window.addEventListener("popstate", renderRoute);
