@@ -14,6 +14,8 @@
       --btn: #0b1324;
       --btn-hover: #172542;
       --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --ok: #15803d;
     }
     * { box-sizing: border-box; }
     body {
@@ -197,6 +199,11 @@
       font-size: 0.94rem;
       color: var(--ink);
       background: #fff;
+      outline: none;
+    }
+    .field.is-error {
+      border-color: var(--danger);
+      background: var(--danger-bg);
     }
     .slug-row {
       display: flex;
@@ -220,8 +227,24 @@
     .link-preview {
       font-size: 0.78rem;
       color: var(--muted);
-      margin-bottom: 12px;
+      margin-bottom: 4px;
       word-break: break-all;
+    }
+    .slug-warning {
+      display: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--danger);
+      background: var(--danger-bg);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-bottom: 11px;
+    }
+    .slug-warning.is-ok {
+      color: var(--ok);
+      background: #f0fdf4;
+      border-color: #bbf7d0;
     }
     .label {
       display: block;
@@ -250,6 +273,10 @@
       min-height: 20px;
       margin-top: 6px;
       word-break: break-word;
+    }
+    .status.is-error {
+      color: var(--danger);
+      font-weight: 600;
     }
     .share-box {
       display: none;
@@ -316,6 +343,7 @@
         <button class="btn-mini" id="randomSlugBtn" type="button">Random</button>
       </div>
       <div class="link-preview" id="slugPreview">Preview: ?v=&lt;otomatis&gt;</div>
+      <div class="slug-warning" id="slugWarning"></div>
 
       <input class="field" type="url" id="videoUrlInput" placeholder="https://example.com/video.mp4" required />
       <label class="label" for="posterFileInput">Poster Image (from device, optional)</label>
@@ -329,7 +357,7 @@
     </div>
   </div>
 
-  <!-- Modal Edit (tetap ada untuk listener internal, tidak diekspos di player) -->
+  <!-- Modal Edit (internal) -->
   <div class="backdrop" id="editModal">
     <div class="modal">
       <div class="modal-head">
@@ -364,6 +392,7 @@
 
     const videoSlugInput = document.getElementById("videoSlugInput");
     const slugPreview = document.getElementById("slugPreview");
+    const slugWarning = document.getElementById("slugWarning");
     const saveVideoBtn = document.getElementById("saveVideoBtn");
     const uploadModalTitle = document.getElementById("uploadModalTitle");
 
@@ -380,7 +409,8 @@
       editPoster: null,
       savedRecordId: "",
       savedRecordData: null,
-      isUploadSession: false
+      isUploadSession: false,
+      slugConflict: false
     };
 
     function sanitizeSlugClient(raw) {
@@ -391,6 +421,30 @@
         .replace(/^-+|-+$/g, "");
     }
 
+    function setSlugWarning(message, isOk = false) {
+      if (!message) {
+        slugWarning.style.display = "none";
+        slugWarning.textContent = "";
+        slugWarning.classList.remove("is-ok");
+        videoSlugInput.classList.remove("is-error");
+        return;
+      }
+      slugWarning.textContent = message;
+      slugWarning.style.display = "block";
+      if (isOk) {
+        slugWarning.classList.add("is-ok");
+        videoSlugInput.classList.remove("is-error");
+      } else {
+        slugWarning.classList.remove("is-ok");
+        videoSlugInput.classList.add("is-error");
+      }
+    }
+
+    function setUploadStatus(msg, isError = false) {
+      uploadStatus.textContent = msg;
+      uploadStatus.classList.toggle("is-error", isError);
+    }
+
     function updateSlugPreview() {
       const clean = sanitizeSlugClient(videoSlugInput.value);
       const base = `${location.origin}${location.pathname}`;
@@ -399,13 +453,22 @@
         : `Preview: ${base}?v=<otomatis>`;
     }
 
-    videoSlugInput.addEventListener("input", updateSlugPreview);
+    videoSlugInput.addEventListener("input", () => {
+      updateSlugPreview();
+      if (typeof window.__checkSlugAvailability === "function") {
+        window.__checkSlugAvailability();
+      }
+    });
+
     document.getElementById("randomSlugBtn").addEventListener("click", () => {
       const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
       let code = "v-";
       for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
       videoSlugInput.value = code;
       updateSlugPreview();
+      if (typeof window.__checkSlugAvailability === "function") {
+        window.__checkSlugAvailability();
+      }
     });
 
     function compressImageToDataUrl(file, maxWidth = 640, quality = 0.72) {
@@ -472,12 +535,14 @@
     function openUploadModal() {
       shareBox.style.display = "none";
       shareBox.innerHTML = "";
-      uploadStatus.textContent = "";
+      setUploadStatus("");
+      setSlugWarning("");
       uploadModalTitle.textContent = "Upload Video (MP4 Link)";
       saveVideoBtn.textContent = "Generate Share Link";
       window.__videyState.savedRecordId = "";
       window.__videyState.savedRecordData = null;
       window.__videyState.isUploadSession = true;
+      window.__videyState.slugConflict = false;
       updateSlugPreview();
       uploadModal.classList.add("open");
     }
@@ -486,6 +551,8 @@
       window.__videyState.isUploadSession = false;
       window.__videyState.savedRecordId = "";
       window.__videyState.savedRecordData = null;
+      window.__videyState.slugConflict = false;
+      setSlugWarning("");
       shareBox.style.display = "none";
       shareBox.innerHTML = "";
     }
@@ -538,6 +605,7 @@
 
     let currentVideoId = "";
     let currentVideoData = null;
+    let slugCheckTimer = null;
 
     const getBaseUrl = () => `${location.origin}${location.pathname}`;
     const isHttpsUrl = (val) => {
@@ -549,6 +617,41 @@
         .toLowerCase()
         .replace(/[^a-z0-9_-]+/g, "-")
         .replace(/^-+|-+$/g, "");
+
+    // Pengecekan real-time apakah kode tautan sudah dipakai sebelumnya
+    window.__checkSlugAvailability = () => {
+      clearTimeout(slugCheckTimer);
+      const raw = videoSlugInput.value.trim();
+      const clean = sanitizeSlug(raw);
+
+      if (!raw) {
+        window.__videyState.slugConflict = false;
+        setSlugWarning("");
+        return;
+      }
+      if (clean.length < 3) {
+        window.__videyState.slugConflict = false;
+        setSlugWarning("Peringatan: Kode tautan minimal 3 karakter (huruf, angka, - atau _).");
+        return;
+      }
+
+      slugCheckTimer = setTimeout(async () => {
+        try {
+          const snap = await get(ref(db, `videos/${clean}`));
+          if (videoSlugInput.value.trim() === "" || sanitizeSlug(videoSlugInput.value) !== clean) return;
+
+          if (snap.exists()) {
+            window.__videyState.slugConflict = true;
+            setSlugWarning(`Peringatan: Kode "${clean}" sudah digunakan sebelumnya. Silakan gunakan kode lain.`);
+          } else {
+            window.__videyState.slugConflict = false;
+            setSlugWarning(`Kode "${clean}" tersedia.`, true);
+          }
+        } catch {
+          window.__videyState.slugConflict = false;
+        }
+      }, 300);
+    };
 
     function renderShareResult(recordId, recordData) {
       const shareUrl = `${getBaseUrl()}?v=${encodeURIComponent(recordId)}`;
@@ -583,7 +686,6 @@
       });
       actions.appendChild(copyShareBtn);
 
-      // Tombol Edit Kode Link hanya tersedia saat sesi upload video berlangsung
       if (window.__videyState.isUploadSession) {
         const editCodeBtn = document.createElement("button");
         editCodeBtn.type = "button";
@@ -597,7 +699,8 @@
           document.getElementById("videoSlugInput").value = recordId;
           document.getElementById("videoUrlInput").value = recordData.videoUrl || "";
           updateSlugPreview();
-          uploadStatus.textContent = "Ubah kode tautan lalu klik Simpan Perubahan Link.";
+          setSlugWarning(`Peringatan: Kode "${recordId}" adalah kode saat ini. Ubah dengan kode baru.`);
+          setUploadStatus("Masukkan kode tautan baru lalu klik Simpan Perubahan Link.");
         });
         actions.appendChild(editCodeBtn);
       }
@@ -679,13 +782,14 @@
       const videoUrl = document.getElementById("videoUrlInput").value.trim();
 
       if (!isHttpsUrl(videoUrl)) {
-        uploadStatus.textContent = "Masukkan URL MP4 HTTPS yang valid.";
+        setUploadStatus("Masukkan URL MP4 HTTPS yang valid.", true);
         return;
       }
 
       const cleanSlug = sanitizeSlug(rawSlug);
       if (rawSlug && cleanSlug.length < 3) {
-        uploadStatus.textContent = "Kode tautan minimal 3 karakter (huruf, angka, - atau _).";
+        setSlugWarning("Peringatan: Kode tautan minimal 3 karakter (huruf, angka, - atau _).");
+        setUploadStatus("Kode tautan minimal 3 karakter.", true);
         return;
       }
 
@@ -709,25 +813,27 @@
         if (existingId) {
           const targetSlug = cleanSlug || existingId;
           if (targetSlug === existingId) {
-            await update(ref(db, `videos/${existingId}`), payload);
-            finalId = existingId;
-          } else {
-            const conflict = await get(ref(db, `videos/${targetSlug}`));
-            if (conflict.exists()) {
-              uploadStatus.textContent = `Kode "${targetSlug}" sudah dipakai.`;
-              return;
-            }
-            await set(ref(db, `videos/${targetSlug}`), payload);
-            await remove(ref(db, `videos/${existingId}`));
-            finalId = targetSlug;
+            setSlugWarning(`Peringatan: Kode "${targetSlug}" sama dengan kode sebelumnya. Gunakan kode lain.`);
+            setUploadStatus(`Peringatan: Kode "${targetSlug}" sama dengan kode sebelumnya.`, true);
+            return;
           }
+          const conflict = await get(ref(db, `videos/${targetSlug}`));
+          if (conflict.exists()) {
+            setSlugWarning(`Peringatan: Kode "${targetSlug}" sudah digunakan sebelumnya. Silakan gunakan kode lain.`);
+            setUploadStatus(`Peringatan: Kode "${targetSlug}" sudah dipakai.`, true);
+            return;
+          }
+          await set(ref(db, `videos/${targetSlug}`), payload);
+          await remove(ref(db, `videos/${existingId}`));
+          finalId = targetSlug;
         } else {
           let targetRef;
           if (cleanSlug) {
             targetRef = ref(db, `videos/${cleanSlug}`);
             const conflict = await get(targetRef);
             if (conflict.exists()) {
-              uploadStatus.textContent = `Kode "${cleanSlug}" sudah dipakai.`;
+              setSlugWarning(`Peringatan: Kode "${cleanSlug}" sudah digunakan sebelumnya. Silakan gunakan kode lain.`);
+              setUploadStatus(`Peringatan: Kode "${cleanSlug}" sudah dipakai.`, true);
               return;
             }
           } else {
@@ -739,13 +845,15 @@
 
         window.__videyState.savedRecordId = finalId;
         window.__videyState.savedRecordData = payload;
+        window.__videyState.slugConflict = false;
         document.getElementById("videoSlugInput").value = finalId;
         updateSlugPreview();
+        setSlugWarning("");
 
         renderShareResult(finalId, payload);
-        uploadStatus.textContent = existingId ? "Kode tautan diperbarui." : "Saved.";
+        setUploadStatus(existingId ? "Kode tautan berhasil diperbarui." : "Saved.");
       } catch (err) {
-        uploadStatus.textContent = err.message;
+        setUploadStatus(err.message, true);
       } finally {
         saveVideoBtn.disabled = false;
       }
@@ -805,7 +913,7 @@
           const newRef = ref(db, `videos/${newSlug}`);
           const conflict = await get(newRef);
           if (conflict.exists()) {
-            editStatus.textContent = `Kode "${newSlug}" sudah dipakai.`;
+            editStatus.textContent = `Peringatan: Kode "${newSlug}" sudah digunakan sebelumnya.`;
             return;
           }
           await set(newRef, payload);
