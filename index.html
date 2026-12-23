@@ -78,12 +78,8 @@
       cursor: pointer;
     }
 
-    /* Sembunyikan tombol Edit di video */
-    #editVideoBtn {
-      display: none !important;
-    }
+    #editVideoBtn { display: none !important; }
 
-    /* Home / Gallery */
     .home-wrap {
       width: 100%;
       max-width: 1120px;
@@ -104,59 +100,6 @@
       font-weight: 800;
     }
     .home-sub { color: var(--muted); font-size: 0.9rem; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 16px;
-    }
-    .video-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      text-decoration: none;
-      color: var(--ink);
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
-      transition: transform 0.14s ease, border-color 0.14s ease;
-    }
-    .video-card:hover {
-      transform: translateY(-2px);
-      border-color: #cbd5e1;
-    }
-    .thumb {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #0f172a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      color: #cbd5e1;
-      font-size: 0.85rem;
-    }
-    .thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .card-body {
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .card-title {
-      font-weight: 700;
-      font-size: 0.95rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .card-badge { font-size: 0.78rem; color: var(--muted); flex-shrink: 0; }
     .empty-state {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -166,7 +109,6 @@
       color: var(--muted);
     }
 
-    /* Player View */
     .player-wrap {
       display: none;
       width: 100%;
@@ -193,22 +135,6 @@
     .player-title { margin: 0; font-size: 1rem; font-weight: 700; }
     .player-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    /* Banner di bawah dalam area player */
-    .video-banner-ad {
-      width: 100%;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg);
-      border-top: 1px solid var(--border);
-      overflow: hidden;
-      min-height: 90px;
-    }
-    .video-banner-ad iframe,
-    .video-banner-ad img { max-width: 100%; height: auto; }
-
-    /* Modal */
     .backdrop {
       position: fixed;
       inset: 0;
@@ -311,7 +237,6 @@
       <h1>Uploaded Videos</h1>
       <span class="home-sub" id="videoCount">Loading...</span>
     </div>
-    <div class="grid" id="videoGrid"></div>
     <div class="empty-state" id="emptyState" style="display:none;">
       Belum ada video yang di-upload. Klik <strong>Upload</strong> untuk menambahkan link MP4.
     </div>
@@ -325,12 +250,7 @@
         <div class="player-actions">
           <button class="btn-outline" id="editVideoBtn" type="button" hidden aria-hidden="true">Edit</button>
           <button class="btn-outline" id="copyBtn" type="button">Copy Link</button>
-          <a class="btn-outline" id="homeBtn" href="./">Home</a>
         </div>
-      </div>
-      <!-- Banner disatukan langsung di dalam HTML -->
-      <div class="video-banner-ad" id="videoBannerAd">
-        <div><script data-cfasync="false" async type="text/javascript" src="//vc.concurexitial.com/tjFVCc701TF3/137861"></script></div>
       </div>
     </div>
   </section>
@@ -356,11 +276,11 @@
     </div>
   </div>
 
-  <!-- Modal Edit (Judul, Kode Link, URL MP4, Poster, Hapus) -->
+  <!-- Modal Edit -->
   <div class="backdrop" id="editModal">
     <div class="modal">
       <div class="modal-head">
-        <h2>Edit Video & Link Code</h2>
+        <h2>Edit Video &amp; Link Code</h2>
         <button class="close-btn" id="closeEditBtn" type="button">&times;</button>
       </div>
       <label class="label" for="editTitleInput">Title</label>
@@ -397,30 +317,27 @@
     const editPosterPreviewWrap = document.getElementById("editPosterPreviewWrap");
     const editPosterPreview = document.getElementById("editPosterPreview");
 
-    window.__videyState = {
-      uploadPoster: "",
-      editPoster: null
-    };
+    window.__videyState = { uploadPoster: "", editPoster: null };
 
     function compressImageToDataUrl(file, maxWidth = 640, quality = 0.72) {
       return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
-        reader.onload = () => {
-          const img = new Image();
-          img.onerror = () => reject(new Error("File gambar tidak valid."));
-          img.onload = () => {
-            const scale = Math.min(1, maxWidth / img.width);
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", quality));
-          };
-          img.src = reader.result;
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
         };
-        reader.readAsDataURL(file);
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error("File gambar tidak valid."));
+        };
+        img.src = objectUrl;
       });
     }
 
@@ -465,13 +382,11 @@
 
     function openUploadModal() {
       shareBox.style.display = "none";
+      shareBox.textContent = "";
       uploadStatus.textContent = "";
       uploadModal.classList.add("open");
     }
-    function closeUploadModal() {
-      uploadModal.classList.remove("open");
-    }
-
+    function closeUploadModal() { uploadModal.classList.remove("open"); }
     function closeEditModal() {
       editModal.classList.remove("open");
       editStatus.textContent = "";
@@ -486,9 +401,13 @@
     editModal.addEventListener("click", (e) => { if (e.target === editModal) closeEditModal(); });
 
     document.getElementById("copyBtn").addEventListener("click", async () => {
-      await navigator.clipboard.writeText(location.href);
       const copyBtn = document.getElementById("copyBtn");
-      copyBtn.textContent = "Copied!";
+      try {
+        await navigator.clipboard.writeText(location.href);
+        copyBtn.textContent = "Copied!";
+      } catch {
+        copyBtn.textContent = "Copy failed";
+      }
       setTimeout(() => (copyBtn.textContent = "Copy Link"), 1600);
     });
   </script>
@@ -512,7 +431,6 @@
 
     const homeView = document.getElementById("homeView");
     const playerView = document.getElementById("playerView");
-    const videoGrid = document.getElementById("videoGrid");
     const emptyState = document.getElementById("emptyState");
     const videoCount = document.getElementById("videoCount");
     const videoEl = document.getElementById("videoEl");
@@ -530,12 +448,12 @@
         .toLowerCase()
         .replace(/[^a-z0-9_-]+/g, "-")
         .replace(/^-+|-+$/g, "");
-    const escapeHtml = (str = "") =>
-      String(str)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
+
+    videoEl.addEventListener("error", () => {
+      if (!currentVideoId) return;
+      document.getElementById("videoTitle").textContent =
+        `${currentVideoData?.title || "Video"} — Gagal memuat stream`;
+    });
 
     async function loadHomeGallery() {
       currentVideoId = "";
@@ -550,38 +468,14 @@
       try {
         const snap = await get(ref(db, "videos"));
         if (!snap.exists()) {
-          videoGrid.innerHTML = "";
           emptyState.style.display = "block";
           videoCount.textContent = "0 videos";
           return;
         }
 
-        const items = Object.entries(snap.val())
-          .map(([id, data]) => ({ id, ...(data || {}) }))
-          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-        emptyState.style.display = "none";
-        videoCount.textContent = `${items.length} videos`;
-
-        const base = getBaseUrl();
-        videoGrid.innerHTML = items.map((item) => {
-          const poster = item.posterDataUrl || item.posterUrl || "";
-          const href = `${base}?v=${encodeURIComponent(item.id)}`;
-          const safeTitle = escapeHtml(item.title || "Video");
-          const thumbHtml = poster
-            ? `<img src="${escapeHtml(poster)}" alt="${safeTitle}" loading="lazy" />`
-            : `<span>MP4</span>`;
-
-          return `
-            <a class="video-card" href="${href}" data-video-id="${escapeHtml(item.id)}">
-              <div class="thumb">${thumbHtml}</div>
-              <div class="card-body">
-                <div class="card-title">${safeTitle}</div>
-                <span class="card-badge">Watch</span>
-              </div>
-            </a>
-          `;
-        }).join("");
+        const count = Object.keys(snap.val()).length;
+        emptyState.style.display = count === 0 ? "block" : "none";
+        videoCount.textContent = `${count} videos`;
       } catch (err) {
         videoCount.textContent = "Error";
         emptyState.style.display = "block";
@@ -592,18 +486,22 @@
     async function loadPlayer(videoId) {
       homeView.style.display = "none";
       playerView.style.display = "block";
+
       const titleEl = document.getElementById("videoTitle");
       titleEl.textContent = "Loading...";
 
       const snap = await get(ref(db, `videos/${videoId}`));
-      if (snap.exists()) {
+      if (snap.exists() && isHttpsUrl(snap.val()?.videoUrl)) {
         const data = snap.val();
         currentVideoId = videoId;
         currentVideoData = data;
         videoEl.src = data.videoUrl;
         const poster = data.posterDataUrl || data.posterUrl;
-        if (poster) videoEl.poster = poster;
-        else videoEl.removeAttribute("poster");
+        if (poster && (poster.startsWith("data:image/") || isHttpsUrl(poster))) {
+          videoEl.poster = poster;
+        } else {
+          videoEl.removeAttribute("poster");
+        }
         titleEl.textContent = data.title || "Video";
         document.title = `${data.title || "Video"} — videy`;
       } else {
@@ -629,23 +527,12 @@
       renderRoute();
     }
 
-    document.getElementById("homeBtn").addEventListener("click", (e) => {
-      e.preventDefault();
-      navigateTo(getBaseUrl());
-    });
     document.getElementById("brandLink").addEventListener("click", (e) => {
       e.preventDefault();
       navigateTo(getBaseUrl());
     });
-    videoGrid.addEventListener("click", (e) => {
-      const card = e.target.closest(".video-card");
-      if (!card) return;
-      e.preventDefault();
-      navigateTo(card.getAttribute("href"));
-    });
     window.addEventListener("popstate", renderRoute);
 
-    // Upload Video Baru
     document.getElementById("saveVideoBtn").addEventListener("click", async () => {
       const title = document.getElementById("videoTitleInput").value.trim() || "Video";
       const rawSlug = document.getElementById("videoSlugInput").value.trim();
@@ -673,7 +560,6 @@
           const conflict = await get(targetRef);
           if (conflict.exists()) {
             uploadStatus.textContent = `Kode "${cleanSlug}" sudah dipakai.`;
-            btn.disabled = false;
             return;
           }
         } else {
@@ -688,8 +574,16 @@
         });
 
         const shareUrl = `${getBaseUrl()}?v=${encodeURIComponent(targetRef.key)}`;
-        shareBox.innerHTML = `Share link:<br><a href="${shareUrl}" target="_blank" rel="noopener">${shareUrl}</a>`;
+        shareBox.textContent = "Share link: ";
+        const link = document.createElement("a");
+        link.href = shareUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = shareUrl;
+        shareBox.appendChild(document.createElement("br"));
+        shareBox.appendChild(link);
         shareBox.style.display = "block";
+
         document.getElementById("videoUrlInput").value = "";
         document.getElementById("videoSlugInput").value = "";
         posterFileInput.value = "";
@@ -705,7 +599,6 @@
       }
     });
 
-    // Buka Modal Edit
     document.getElementById("editVideoBtn").addEventListener("click", () => {
       if (!currentVideoId || !currentVideoData) return;
       document.getElementById("editTitleInput").value = currentVideoData.title || "";
@@ -723,7 +616,6 @@
       editModal.classList.add("open");
     });
 
-    // Simpan Perubahan Edit & Rename Kode Link
     document.getElementById("saveEditBtn").addEventListener("click", async () => {
       if (!currentVideoId || !currentVideoData) return;
       const newTitle = document.getElementById("editTitleInput").value.trim() || "Video";
@@ -762,7 +654,6 @@
           const conflict = await get(newRef);
           if (conflict.exists()) {
             editStatus.textContent = `Kode "${newSlug}" sudah dipakai.`;
-            btn.disabled = false;
             return;
           }
           await set(newRef, payload);
@@ -778,7 +669,6 @@
       }
     });
 
-    // Hapus Video
     document.getElementById("deleteVideoBtn").addEventListener("click", async () => {
       if (!currentVideoId) return;
       if (!confirm(`Hapus video "${currentVideoData?.title || currentVideoId}"?`)) return;
@@ -794,7 +684,7 @@
     renderRoute();
   </script>
 
-  <!-- Histats.com  START  (aync)-->
+  <!-- Histats.com START -->
   <script type="text/javascript">
     var _Hasync = _Hasync || [];
     _Hasync.push(['Histats.start', '1,4626895,4,0,0,0,00010000']);
@@ -813,6 +703,6 @@
       <img src="//sstatic1.histats.com/0.gif?4626895&101" alt="free website hit counter" border="0" />
     </a>
   </noscript>
-  <!-- Histats.com  END  -->
+  <!-- Histats.com END -->
 </body>
 </html>
