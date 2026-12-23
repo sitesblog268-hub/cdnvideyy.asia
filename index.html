@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>videy — Uploaded Videos</title>
+  <title>videy — Free and simple video hosting.</title>
   <style>
     :root {
-      --bg: #f8f9fb;
+      --bg: #ffffff;
       --surface: #ffffff;
       --ink: #0f172a;
-      --muted: #64748b;
+      --muted: #475569;
       --border: #e2e8f0;
-      --btn: #0f172a;
-      --btn-hover: #1e293b;
+      --btn: #0b1324;
+      --btn-hover: #172542;
       --danger: #dc2626;
     }
     * { box-sizing: border-box; }
@@ -29,7 +29,7 @@
       width: 100%;
       max-width: 1120px;
       margin: 0 auto;
-      padding: 20px 24px;
+      padding: 22px 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -38,9 +38,14 @@
     .brand {
       font-size: 1.55rem;
       font-weight: 800;
-      letter-spacing: -0.04em;
+      letter-spacing: -0.045em;
       color: var(--ink);
       text-decoration: none;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
     .btn-dark {
       background: var(--btn);
@@ -48,7 +53,7 @@
       border: none;
       font-weight: 600;
       font-size: 0.92rem;
-      padding: 10px 18px;
+      padding: 10px 20px;
       border-radius: 999px;
       cursor: pointer;
     }
@@ -80,40 +85,51 @@
 
     #editVideoBtn { display: none !important; }
 
+    /* Home Hero */
     .home-wrap {
+      flex: 1;
       width: 100%;
-      max-width: 1120px;
+      max-width: 900px;
       margin: 0 auto;
-      padding: 12px 24px 72px;
-    }
-    .home-head {
+      padding: 24px 24px 80px;
       display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    .home-head h1 {
-      margin: 0;
-      font-size: 1.45rem;
-      letter-spacing: -0.03em;
-      font-weight: 800;
-    }
-    .home-sub { color: var(--muted); font-size: 0.9rem; }
-    .empty-state {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 44px 20px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       text-align: center;
-      color: var(--muted);
     }
+    .hero-title {
+      margin: 0;
+      font-size: clamp(2.2rem, 5vw, 3.65rem);
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      font-weight: 800;
+      color: #0b1324;
+    }
+    .hero-sub {
+      margin: 18px 0 30px;
+      font-size: clamp(1rem, 1.8vw, 1.18rem);
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .btn-hero {
+      background: var(--btn);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      font-size: 0.96rem;
+      padding: 13px 28px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .btn-hero:hover { background: var(--btn-hover); }
 
+    /* Player View */
     .player-wrap {
       display: none;
       width: 100%;
       max-width: 760px;
-      margin: 12px auto 64px;
+      margin: 16px auto 64px;
       padding: 0 20px;
     }
     .player-card {
@@ -135,6 +151,7 @@
     .player-title { margin: 0; font-size: 1rem; font-weight: 700; }
     .player-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
+    /* Modal */
     .backdrop {
       position: fixed;
       inset: 0;
@@ -181,6 +198,31 @@
       color: var(--ink);
       background: #fff;
     }
+    .slug-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin-bottom: 6px;
+    }
+    .slug-row .field { margin-bottom: 0; flex: 1; }
+    .btn-mini {
+      background: #f8fafc;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-mini:hover { background: #f1f5f9; }
+    .link-preview {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      word-break: break-all;
+    }
     .label {
       display: block;
       font-size: 0.82rem;
@@ -214,10 +256,16 @@
       margin-top: 12px;
       padding: 12px;
       border-radius: 10px;
-      background: var(--bg);
+      background: #f8fafc;
       border: 1px solid var(--border);
       font-size: 0.86rem;
       word-break: break-all;
+    }
+    .share-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
     }
     .modal-actions {
       display: flex;
@@ -229,17 +277,15 @@
 <body>
   <header class="nav">
     <a class="brand" id="brandLink" href="./">videy</a>
-    <button class="btn-dark" id="navUploadBtn" type="button">Upload</button>
+    <div class="nav-actions">
+      <button class="btn-dark" id="navUploadBtn" type="button">Upload</button>
+    </div>
   </header>
 
   <main class="home-wrap" id="homeView">
-    <div class="home-head">
-      <h1>Uploaded Videos</h1>
-      <span class="home-sub" id="videoCount">Loading...</span>
-    </div>
-    <div class="empty-state" id="emptyState" style="display:none;">
-      Belum ada video yang di-upload. Klik <strong>Upload</strong> untuk menambahkan link MP4.
-    </div>
+    <h1 class="hero-title">Upload your videos<br />and share</h1>
+    <p class="hero-sub">Free and simple video hosting.</p>
+    <button class="btn-hero" id="heroUploadBtn" type="button">Upload Video</button>
   </main>
 
   <section class="player-wrap" id="playerView">
@@ -259,11 +305,18 @@
   <div class="backdrop" id="uploadModal">
     <div class="modal">
       <div class="modal-head">
-        <h2>Upload Video (MP4 Link)</h2>
+        <h2 id="uploadModalTitle">Upload Video (MP4 Link)</h2>
         <button class="close-btn" id="closeUploadBtn" type="button">&times;</button>
       </div>
       <input class="field" type="text" id="videoTitleInput" placeholder="Title (optional)" />
-      <input class="field" type="text" id="videoSlugInput" placeholder="Custom link code (optional, e.g. clip-01)" maxlength="40" />
+
+      <label class="label" for="videoSlugInput">Kode Tautan (?v=kode)</label>
+      <div class="slug-row">
+        <input class="field" type="text" id="videoSlugInput" placeholder="e.g. clip-01 (kosongkan = auto)" maxlength="40" />
+        <button class="btn-mini" id="randomSlugBtn" type="button">Random</button>
+      </div>
+      <div class="link-preview" id="slugPreview">Preview: ?v=&lt;otomatis&gt;</div>
+
       <input class="field" type="url" id="videoUrlInput" placeholder="https://example.com/video.mp4" required />
       <label class="label" for="posterFileInput">Poster Image (from device, optional)</label>
       <input class="field" type="file" id="posterFileInput" accept="image/*" />
@@ -276,7 +329,7 @@
     </div>
   </div>
 
-  <!-- Modal Edit -->
+  <!-- Modal Edit (tetap ada untuk listener internal, tidak diekspos di player) -->
   <div class="backdrop" id="editModal">
     <div class="modal">
       <div class="modal-head">
@@ -309,6 +362,11 @@
     const editStatus = document.getElementById("editStatus");
     const shareBox = document.getElementById("shareBox");
 
+    const videoSlugInput = document.getElementById("videoSlugInput");
+    const slugPreview = document.getElementById("slugPreview");
+    const saveVideoBtn = document.getElementById("saveVideoBtn");
+    const uploadModalTitle = document.getElementById("uploadModalTitle");
+
     const posterFileInput = document.getElementById("posterFileInput");
     const posterPreviewWrap = document.getElementById("posterPreviewWrap");
     const posterPreview = document.getElementById("posterPreview");
@@ -317,7 +375,38 @@
     const editPosterPreviewWrap = document.getElementById("editPosterPreviewWrap");
     const editPosterPreview = document.getElementById("editPosterPreview");
 
-    window.__videyState = { uploadPoster: "", editPoster: null };
+    window.__videyState = {
+      uploadPoster: "",
+      editPoster: null,
+      savedRecordId: "",
+      savedRecordData: null,
+      isUploadSession: false
+    };
+
+    function sanitizeSlugClient(raw) {
+      return String(raw || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+    }
+
+    function updateSlugPreview() {
+      const clean = sanitizeSlugClient(videoSlugInput.value);
+      const base = `${location.origin}${location.pathname}`;
+      slugPreview.textContent = clean
+        ? `Preview: ${base}?v=${encodeURIComponent(clean)}`
+        : `Preview: ${base}?v=<otomatis>`;
+    }
+
+    videoSlugInput.addEventListener("input", updateSlugPreview);
+    document.getElementById("randomSlugBtn").addEventListener("click", () => {
+      const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+      let code = "v-";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      videoSlugInput.value = code;
+      updateSlugPreview();
+    });
 
     function compressImageToDataUrl(file, maxWidth = 640, quality = 0.72) {
       return new Promise((resolve, reject) => {
@@ -382,11 +471,24 @@
 
     function openUploadModal() {
       shareBox.style.display = "none";
-      shareBox.textContent = "";
+      shareBox.innerHTML = "";
       uploadStatus.textContent = "";
+      uploadModalTitle.textContent = "Upload Video (MP4 Link)";
+      saveVideoBtn.textContent = "Generate Share Link";
+      window.__videyState.savedRecordId = "";
+      window.__videyState.savedRecordData = null;
+      window.__videyState.isUploadSession = true;
+      updateSlugPreview();
       uploadModal.classList.add("open");
     }
-    function closeUploadModal() { uploadModal.classList.remove("open"); }
+    function closeUploadModal() {
+      uploadModal.classList.remove("open");
+      window.__videyState.isUploadSession = false;
+      window.__videyState.savedRecordId = "";
+      window.__videyState.savedRecordData = null;
+      shareBox.style.display = "none";
+      shareBox.innerHTML = "";
+    }
     function closeEditModal() {
       editModal.classList.remove("open");
       editStatus.textContent = "";
@@ -395,6 +497,7 @@
     }
 
     document.getElementById("navUploadBtn").addEventListener("click", openUploadModal);
+    document.getElementById("heroUploadBtn").addEventListener("click", openUploadModal);
     document.getElementById("closeUploadBtn").addEventListener("click", closeUploadModal);
     document.getElementById("closeEditBtn").addEventListener("click", closeEditModal);
     uploadModal.addEventListener("click", (e) => { if (e.target === uploadModal) closeUploadModal(); });
@@ -431,8 +534,6 @@
 
     const homeView = document.getElementById("homeView");
     const playerView = document.getElementById("playerView");
-    const emptyState = document.getElementById("emptyState");
-    const videoCount = document.getElementById("videoCount");
     const videoEl = document.getElementById("videoEl");
 
     let currentVideoId = "";
@@ -449,43 +550,82 @@
         .replace(/[^a-z0-9_-]+/g, "-")
         .replace(/^-+|-+$/g, "");
 
+    function renderShareResult(recordId, recordData) {
+      const shareUrl = `${getBaseUrl()}?v=${encodeURIComponent(recordId)}`;
+      shareBox.innerHTML = "";
+
+      const label = document.createElement("div");
+      label.textContent = "Share link:";
+      shareBox.appendChild(label);
+
+      const link = document.createElement("a");
+      link.href = shareUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = shareUrl;
+      shareBox.appendChild(link);
+
+      const actions = document.createElement("div");
+      actions.className = "share-actions";
+
+      const copyShareBtn = document.createElement("button");
+      copyShareBtn.type = "button";
+      copyShareBtn.className = "btn-mini";
+      copyShareBtn.textContent = "Copy";
+      copyShareBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          copyShareBtn.textContent = "Copied!";
+        } catch {
+          copyShareBtn.textContent = "Failed";
+        }
+        setTimeout(() => (copyShareBtn.textContent = "Copy"), 1400);
+      });
+      actions.appendChild(copyShareBtn);
+
+      // Tombol Edit Kode Link hanya tersedia saat sesi upload video berlangsung
+      if (window.__videyState.isUploadSession) {
+        const editCodeBtn = document.createElement("button");
+        editCodeBtn.type = "button";
+        editCodeBtn.className = "btn-mini";
+        editCodeBtn.textContent = "Edit Kode Link";
+        editCodeBtn.addEventListener("click", () => {
+          if (!window.__videyState.isUploadSession) return;
+          uploadModalTitle.textContent = "Edit Kode Tautan & Video";
+          saveVideoBtn.textContent = "Simpan Perubahan Link";
+          document.getElementById("videoTitleInput").value = recordData.title || "";
+          document.getElementById("videoSlugInput").value = recordId;
+          document.getElementById("videoUrlInput").value = recordData.videoUrl || "";
+          updateSlugPreview();
+          uploadStatus.textContent = "Ubah kode tautan lalu klik Simpan Perubahan Link.";
+        });
+        actions.appendChild(editCodeBtn);
+      }
+
+      shareBox.appendChild(actions);
+      shareBox.style.display = "block";
+    }
+
     videoEl.addEventListener("error", () => {
       if (!currentVideoId) return;
       document.getElementById("videoTitle").textContent =
         `${currentVideoData?.title || "Video"} — Gagal memuat stream`;
     });
 
-    async function loadHomeGallery() {
+    function loadHomeHero() {
       currentVideoId = "";
       currentVideoData = null;
-      homeView.style.display = "block";
+      homeView.style.display = "flex";
       playerView.style.display = "none";
       videoEl.pause();
       videoEl.removeAttribute("src");
-      document.title = "videy — Uploaded Videos";
-      videoCount.textContent = "Loading...";
-
-      try {
-        const snap = await get(ref(db, "videos"));
-        if (!snap.exists()) {
-          emptyState.style.display = "block";
-          videoCount.textContent = "0 videos";
-          return;
-        }
-
-        const count = Object.keys(snap.val()).length;
-        emptyState.style.display = count === 0 ? "block" : "none";
-        videoCount.textContent = `${count} videos`;
-      } catch (err) {
-        videoCount.textContent = "Error";
-        emptyState.style.display = "block";
-        emptyState.textContent = "Gagal memuat daftar video: " + err.message;
-      }
+      document.title = "videy — Free and simple video hosting.";
     }
 
     async function loadPlayer(videoId) {
       homeView.style.display = "none";
       playerView.style.display = "block";
+      window.__videyState.isUploadSession = false;
 
       const titleEl = document.getElementById("videoTitle");
       titleEl.textContent = "Loading...";
@@ -515,7 +655,7 @@
     async function renderRoute() {
       const videoId = new URLSearchParams(location.search).get("v");
       if (videoId) await loadPlayer(videoId);
-      else await loadHomeGallery();
+      else loadHomeHero();
 
       if (window._Hasync) {
         window._Hasync.push(["Histats.track_hits", ""]);
@@ -533,11 +673,10 @@
     });
     window.addEventListener("popstate", renderRoute);
 
-    document.getElementById("saveVideoBtn").addEventListener("click", async () => {
+    saveVideoBtn.addEventListener("click", async () => {
       const title = document.getElementById("videoTitleInput").value.trim() || "Video";
       const rawSlug = document.getElementById("videoSlugInput").value.trim();
       const videoUrl = document.getElementById("videoUrlInput").value.trim();
-      const btn = document.getElementById("saveVideoBtn");
 
       if (!isHttpsUrl(videoUrl)) {
         uploadStatus.textContent = "Masukkan URL MP4 HTTPS yang valid.";
@@ -546,56 +685,69 @@
 
       const cleanSlug = sanitizeSlug(rawSlug);
       if (rawSlug && cleanSlug.length < 3) {
-        uploadStatus.textContent = "Kode link minimal 3 karakter (huruf, angka, - atau _).";
+        uploadStatus.textContent = "Kode tautan minimal 3 karakter (huruf, angka, - atau _).";
         return;
       }
 
-      btn.disabled = true;
-      shareBox.style.display = "none";
+      saveVideoBtn.disabled = true;
 
       try {
-        let targetRef;
-        if (cleanSlug) {
-          targetRef = ref(db, `videos/${cleanSlug}`);
-          const conflict = await get(targetRef);
-          if (conflict.exists()) {
-            uploadStatus.textContent = `Kode "${cleanSlug}" sudah dipakai.`;
-            return;
-          }
-        } else {
-          targetRef = push(ref(db, "videos"));
-        }
+        const existingId = window.__videyState.savedRecordId;
+        const existingData = window.__videyState.savedRecordData;
+        const posterToSave = window.__videyState.uploadPoster || existingData?.posterDataUrl || "";
 
-        await set(targetRef, {
+        const payload = {
           title,
           videoUrl,
-          posterDataUrl: window.__videyState.uploadPoster || "",
-          createdAt: Date.now()
-        });
+          posterDataUrl: posterToSave,
+          createdAt: existingData?.createdAt || Date.now(),
+          ...(existingId ? { updatedAt: Date.now() } : {})
+        };
 
-        const shareUrl = `${getBaseUrl()}?v=${encodeURIComponent(targetRef.key)}`;
-        shareBox.textContent = "Share link: ";
-        const link = document.createElement("a");
-        link.href = shareUrl;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = shareUrl;
-        shareBox.appendChild(document.createElement("br"));
-        shareBox.appendChild(link);
-        shareBox.style.display = "block";
+        let finalId = "";
 
-        document.getElementById("videoUrlInput").value = "";
-        document.getElementById("videoSlugInput").value = "";
-        posterFileInput.value = "";
-        window.__videyState.uploadPoster = "";
-        posterPreviewWrap.style.display = "none";
-        uploadStatus.textContent = "Saved.";
+        if (existingId) {
+          const targetSlug = cleanSlug || existingId;
+          if (targetSlug === existingId) {
+            await update(ref(db, `videos/${existingId}`), payload);
+            finalId = existingId;
+          } else {
+            const conflict = await get(ref(db, `videos/${targetSlug}`));
+            if (conflict.exists()) {
+              uploadStatus.textContent = `Kode "${targetSlug}" sudah dipakai.`;
+              return;
+            }
+            await set(ref(db, `videos/${targetSlug}`), payload);
+            await remove(ref(db, `videos/${existingId}`));
+            finalId = targetSlug;
+          }
+        } else {
+          let targetRef;
+          if (cleanSlug) {
+            targetRef = ref(db, `videos/${cleanSlug}`);
+            const conflict = await get(targetRef);
+            if (conflict.exists()) {
+              uploadStatus.textContent = `Kode "${cleanSlug}" sudah dipakai.`;
+              return;
+            }
+          } else {
+            targetRef = push(ref(db, "videos"));
+          }
+          await set(targetRef, payload);
+          finalId = targetRef.key;
+        }
 
-        if (homeView.style.display !== "none") await loadHomeGallery();
+        window.__videyState.savedRecordId = finalId;
+        window.__videyState.savedRecordData = payload;
+        document.getElementById("videoSlugInput").value = finalId;
+        updateSlugPreview();
+
+        renderShareResult(finalId, payload);
+        uploadStatus.textContent = existingId ? "Kode tautan diperbarui." : "Saved.";
       } catch (err) {
         uploadStatus.textContent = err.message;
       } finally {
-        btn.disabled = false;
+        saveVideoBtn.disabled = false;
       }
     });
 
