@@ -79,6 +79,7 @@
       display: inline-flex;
       align-items: center;
     }
+    .btn-outline:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-danger {
       background: transparent;
       color: var(--danger);
@@ -146,15 +147,7 @@
       overflow: hidden;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
     }
-    video {
-      width: 100%;
-      display: block;
-      background: #000;
-      max-height: 72vh;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
+    video { width: 100%; display: block; background: #000; max-height: 72vh; }
     .player-meta {
       padding: 16px 18px;
       display: flex;
@@ -330,15 +323,7 @@
 
   <section class="player-wrap" id="playerView">
     <div class="player-card">
-      <video
-        id="videoEl"
-        controls
-        playsinline
-        preload="metadata"
-        controlsList="nodownload noplaybackrate"
-        disablePictureInPicture
-        oncontextmenu="return false;"
-      ></video>
+      <video id="videoEl" controls playsinline preload="metadata"></video>
       <div class="player-meta">
         <h1 class="player-title" id="videoTitle">Loading...</h1>
         <div class="player-actions">
@@ -411,9 +396,10 @@
     const editStatus = document.getElementById("editStatus");
     const shareBox = document.getElementById("shareBox");
     const brandLink = document.getElementById("brandLink");
-    const playerVideoEl = document.getElementById("videoEl");
 
+    const videoTitleInput = document.getElementById("videoTitleInput");
     const videoSlugInput = document.getElementById("videoSlugInput");
+    const videoUrlInput = document.getElementById("videoUrlInput");
     const slugPreview = document.getElementById("slugPreview");
     const slugWarning = document.getElementById("slugWarning");
     const saveVideoBtn = document.getElementById("saveVideoBtn");
@@ -426,20 +412,6 @@
     const editPosterInput = document.getElementById("editPosterInput");
     const editPosterPreviewWrap = document.getElementById("editPosterPreviewWrap");
     const editPosterPreview = document.getElementById("editPosterPreview");
-
-    // Blokir klik kanan & klik tombol tengah pada area video
-    playerVideoEl.addEventListener("contextmenu", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      return false;
-    });
-    playerVideoEl.addEventListener("auxclick", (e) => {
-      if (e.button === 1) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    });
-    playerVideoEl.addEventListener("dragstart", (e) => e.preventDefault());
 
     window.__videyState = {
       uploadPoster: "",
@@ -583,6 +555,14 @@
     );
 
     function openUploadModal() {
+      videoTitleInput.value = "";
+      videoSlugInput.value = "";
+      videoUrlInput.value = "";
+      posterFileInput.value = "";
+      posterPreview.removeAttribute("src");
+      posterPreviewWrap.style.display = "none";
+      window.__videyState.uploadPoster = "";
+
       shareBox.style.display = "none";
       shareBox.innerHTML = "";
       setUploadStatus("");
@@ -596,6 +576,7 @@
       updateSlugPreview();
       uploadModal.classList.add("open");
     }
+
     function closeUploadModal() {
       uploadModal.classList.remove("open");
       window.__videyState.isUploadSession = false;
@@ -606,6 +587,7 @@
       shareBox.style.display = "none";
       shareBox.innerHTML = "";
     }
+
     function closeEditModal() {
       editModal.classList.remove("open");
       editStatus.textContent = "";
@@ -619,17 +601,6 @@
     document.getElementById("closeEditBtn").addEventListener("click", closeEditModal);
     uploadModal.addEventListener("click", (e) => { if (e.target === uploadModal) closeUploadModal(); });
     editModal.addEventListener("click", (e) => { if (e.target === editModal) closeEditModal(); });
-
-    document.getElementById("copyBtn").addEventListener("click", async () => {
-      const copyBtn = document.getElementById("copyBtn");
-      try {
-        await navigator.clipboard.writeText(location.href);
-        copyBtn.textContent = "Copied!";
-      } catch {
-        copyBtn.textContent = "Copy failed";
-      }
-      setTimeout(() => (copyBtn.textContent = "Copy Link"), 1600);
-    });
   </script>
 
   <script type="module">
@@ -652,8 +623,10 @@
     const homeView = document.getElementById("homeView");
     const playerView = document.getElementById("playerView");
     const videoEl = document.getElementById("videoEl");
+    const copyBtn = document.getElementById("copyBtn");
 
     let currentVideoId = "";
+    let currentSourceId = "";
     let currentVideoData = null;
     let slugCheckTimer = null;
 
@@ -667,6 +640,39 @@
         .toLowerCase()
         .replace(/[^a-z0-9_-]+/g, "-")
         .replace(/^-+|-+$/g, "");
+
+    function randomAliasCode() {
+      const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+      let code = "v-";
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    async function createAliasLink(sourceId) {
+      for (let i = 0; i < 8; i++) {
+        const aliasId = randomAliasCode();
+        if (aliasId === sourceId) continue;
+        const [videoSnap, aliasSnap] = await Promise.all([
+          get(ref(db, `videos/${aliasId}`)),
+          get(ref(db, `aliases/${aliasId}`))
+        ]);
+        if (!videoSnap.exists() && !aliasSnap.exists()) {
+          await set(ref(db, `aliases/${aliasId}`), {
+            targetId: sourceId,
+            createdAt: Date.now()
+          });
+          return aliasId;
+        }
+      }
+      const pushed = push(ref(db, "aliases"));
+      await set(pushed, {
+        targetId: sourceId,
+        createdAt: Date.now()
+      });
+      return pushed.key;
+    }
 
     videoEl.addEventListener("play", () => setBrandLocked(true));
     videoEl.addEventListener("playing", () => setBrandLocked(true));
@@ -689,10 +695,13 @@
 
       slugCheckTimer = setTimeout(async () => {
         try {
-          const snap = await get(ref(db, `videos/${clean}`));
+          const [videoSnap, aliasSnap] = await Promise.all([
+            get(ref(db, `videos/${clean}`)),
+            get(ref(db, `aliases/${clean}`))
+          ]);
           if (videoSlugInput.value.trim() === "" || sanitizeSlug(videoSlugInput.value) !== clean) return;
 
-          if (snap.exists()) {
+          if (videoSnap.exists() || aliasSnap.exists()) {
             window.__videyState.slugConflict = true;
             setSlugWarning(`Peringatan: Kode "${clean}" sudah digunakan sebelumnya. Silakan gunakan kode lain.`);
           } else {
@@ -726,15 +735,22 @@
       const copyShareBtn = document.createElement("button");
       copyShareBtn.type = "button";
       copyShareBtn.className = "btn-mini";
-      copyShareBtn.textContent = "Copy";
+      copyShareBtn.textContent = "Copy New Link";
       copyShareBtn.addEventListener("click", async () => {
+        copyShareBtn.disabled = true;
         try {
-          await navigator.clipboard.writeText(shareUrl);
+          const aliasId = await createAliasLink(recordId);
+          const rotatedUrl = `${getBaseUrl()}?v=${encodeURIComponent(aliasId)}`;
+          await navigator.clipboard.writeText(rotatedUrl);
+          link.href = rotatedUrl;
+          link.textContent = rotatedUrl;
           copyShareBtn.textContent = "Copied!";
         } catch {
           copyShareBtn.textContent = "Failed";
+        } finally {
+          copyShareBtn.disabled = false;
+          setTimeout(() => (copyShareBtn.textContent = "Copy New Link"), 1500);
         }
-        setTimeout(() => (copyShareBtn.textContent = "Copy"), 1400);
       });
       actions.appendChild(copyShareBtn);
 
@@ -747,9 +763,9 @@
           if (!window.__videyState.isUploadSession) return;
           uploadModalTitle.textContent = "Edit Kode Tautan & Video";
           saveVideoBtn.textContent = "Simpan Perubahan Link";
-          document.getElementById("videoTitleInput").value = recordData.title || "";
-          document.getElementById("videoSlugInput").value = recordId;
-          document.getElementById("videoUrlInput").value = recordData.videoUrl || "";
+          videoTitleInput.value = recordData.title || "";
+          videoSlugInput.value = recordId;
+          videoUrlInput.value = recordData.videoUrl || "";
           updateSlugPreview();
           setSlugWarning(`Peringatan: Kode "${recordId}" adalah kode saat ini. Ubah dengan kode baru.`);
           setUploadStatus("Masukkan kode tautan baru lalu klik Simpan Perubahan Link.");
@@ -761,14 +777,43 @@
       shareBox.style.display = "block";
     }
 
+    copyBtn.addEventListener("click", async () => {
+      if (!currentSourceId || !currentVideoData?.videoUrl) {
+        try {
+          await navigator.clipboard.writeText(location.href);
+          copyBtn.textContent = "Copied!";
+        } catch {
+          copyBtn.textContent = "Copy failed";
+        }
+        setTimeout(() => (copyBtn.textContent = "Copy Link"), 1600);
+        return;
+      }
+
+      copyBtn.disabled = true;
+      try {
+        const aliasId = await createAliasLink(currentSourceId);
+        const rotatedUrl = `${getBaseUrl()}?v=${encodeURIComponent(aliasId)}`;
+        await navigator.clipboard.writeText(rotatedUrl);
+        currentVideoId = aliasId;
+        history.replaceState({}, "", rotatedUrl);
+        copyBtn.textContent = "Copied new link!";
+      } catch {
+        copyBtn.textContent = "Copy failed";
+      } finally {
+        copyBtn.disabled = false;
+        setTimeout(() => (copyBtn.textContent = "Copy Link"), 1800);
+      }
+    });
+
     videoEl.addEventListener("error", () => {
-      if (!currentVideoId) return;
+      if (!currentSourceId) return;
       document.getElementById("videoTitle").textContent =
         `${currentVideoData?.title || "Video"} — Gagal memuat stream`;
     });
 
     function loadHomeHero() {
       currentVideoId = "";
+      currentSourceId = "";
       currentVideoData = null;
       setBrandLocked(false);
       homeView.style.display = "flex";
@@ -787,25 +832,45 @@
       const titleEl = document.getElementById("videoTitle");
       titleEl.textContent = "Loading...";
 
-      const snap = await get(ref(db, `videos/${videoId}`));
-      if (snap.exists() && isHttpsUrl(snap.val()?.videoUrl)) {
-        const data = snap.val();
-        currentVideoId = videoId;
-        currentVideoData = data;
-        videoEl.src = data.videoUrl;
-        const poster = data.posterDataUrl || data.posterUrl;
-        if (poster && (poster.startsWith("data:image/") || isHttpsUrl(poster))) {
-          videoEl.poster = poster;
-        } else {
-          videoEl.removeAttribute("poster");
+      try {
+        let sourceId = videoId;
+        let snap = await get(ref(db, `videos/${sourceId}`));
+
+        if (!snap.exists()) {
+          const aliasSnap = await get(ref(db, `aliases/${videoId}`));
+          if (aliasSnap.exists() && aliasSnap.val()?.targetId) {
+            sourceId = aliasSnap.val().targetId;
+            snap = await get(ref(db, `videos/${sourceId}`));
+          }
         }
-        titleEl.textContent = data.title || "Video";
-        document.title = `${data.title || "Video"} — videy`;
-      } else {
+
+        if (snap.exists() && isHttpsUrl(snap.val()?.videoUrl)) {
+          const data = snap.val();
+          currentVideoId = videoId;
+          currentSourceId = sourceId;
+          currentVideoData = data;
+          videoEl.src = data.videoUrl;
+          const poster = data.posterDataUrl || data.posterUrl;
+          if (poster && (poster.startsWith("data:image/") || isHttpsUrl(poster))) {
+            videoEl.poster = poster;
+          } else {
+            videoEl.removeAttribute("poster");
+          }
+          titleEl.textContent = data.title || "Video";
+          document.title = `${data.title || "Video"} — videy`;
+        } else {
+          currentVideoId = "";
+          currentSourceId = "";
+          currentVideoData = null;
+          videoEl.removeAttribute("src");
+          titleEl.textContent = "Video not found.";
+        }
+      } catch {
         currentVideoId = "";
+        currentSourceId = "";
         currentVideoData = null;
         videoEl.removeAttribute("src");
-        titleEl.textContent = "Video not found.";
+        titleEl.textContent = "Gagal memuat video.";
       }
     }
 
@@ -832,9 +897,9 @@
     window.addEventListener("popstate", renderRoute);
 
     saveVideoBtn.addEventListener("click", async () => {
-      const title = document.getElementById("videoTitleInput").value.trim() || "Video";
-      const rawSlug = document.getElementById("videoSlugInput").value.trim();
-      const videoUrl = document.getElementById("videoUrlInput").value.trim();
+      const title = videoTitleInput.value.trim() || "Video";
+      const rawSlug = videoSlugInput.value.trim();
+      const videoUrl = videoUrlInput.value.trim();
 
       if (!isHttpsUrl(videoUrl)) {
         setUploadStatus("Masukkan URL MP4 HTTPS yang valid.", true);
@@ -872,8 +937,11 @@
             setUploadStatus(`Peringatan: Kode "${targetSlug}" sama dengan kode sebelumnya.`, true);
             return;
           }
-          const conflict = await get(ref(db, `videos/${targetSlug}`));
-          if (conflict.exists()) {
+          const [videoConflict, aliasConflict] = await Promise.all([
+            get(ref(db, `videos/${targetSlug}`)),
+            get(ref(db, `aliases/${targetSlug}`))
+          ]);
+          if (videoConflict.exists() || aliasConflict.exists()) {
             setSlugWarning(`Peringatan: Kode "${targetSlug}" sudah digunakan sebelumnya. Silakan gunakan kode lain.`);
             setUploadStatus(`Peringatan: Kode "${targetSlug}" sudah dipakai.`, true);
             return;
@@ -885,8 +953,11 @@
           let targetRef;
           if (cleanSlug) {
             targetRef = ref(db, `videos/${cleanSlug}`);
-            const conflict = await get(targetRef);
-            if (conflict.exists()) {
+            const [videoConflict, aliasConflict] = await Promise.all([
+              get(targetRef),
+              get(ref(db, `aliases/${cleanSlug}`))
+            ]);
+            if (videoConflict.exists() || aliasConflict.exists()) {
               setSlugWarning(`Peringatan: Kode "${cleanSlug}" sudah digunakan sebelumnya. Silakan gunakan kode lain.`);
               setUploadStatus(`Peringatan: Kode "${cleanSlug}" sudah dipakai.`, true);
               return;
@@ -901,7 +972,7 @@
         window.__videyState.savedRecordId = finalId;
         window.__videyState.savedRecordData = payload;
         window.__videyState.slugConflict = false;
-        document.getElementById("videoSlugInput").value = finalId;
+        videoSlugInput.value = finalId;
         updateSlugPreview();
         setSlugWarning("");
 
@@ -915,9 +986,9 @@
     });
 
     document.getElementById("editVideoBtn").addEventListener("click", () => {
-      if (!currentVideoId || !currentVideoData) return;
+      if (!currentSourceId || !currentVideoData) return;
       document.getElementById("editTitleInput").value = currentVideoData.title || "";
-      document.getElementById("editSlugInput").value = currentVideoId;
+      document.getElementById("editSlugInput").value = currentSourceId;
       document.getElementById("editUrlInput").value = currentVideoData.videoUrl || "";
       const existingPoster = currentVideoData.posterDataUrl || currentVideoData.posterUrl || "";
       if (existingPoster) {
@@ -932,7 +1003,7 @@
     });
 
     document.getElementById("saveEditBtn").addEventListener("click", async () => {
-      if (!currentVideoId || !currentVideoData) return;
+      if (!currentSourceId || !currentVideoData) return;
       const newTitle = document.getElementById("editTitleInput").value.trim() || "Video";
       const newSlug = sanitizeSlug(document.getElementById("editSlugInput").value);
       const newUrl = document.getElementById("editUrlInput").value.trim();
@@ -961,13 +1032,16 @@
           updatedAt: Date.now()
         };
 
-        const oldRef = ref(db, `videos/${currentVideoId}`);
-        if (newSlug === currentVideoId) {
+        const oldRef = ref(db, `videos/${currentSourceId}`);
+        if (newSlug === currentSourceId) {
           await update(oldRef, payload);
         } else {
           const newRef = ref(db, `videos/${newSlug}`);
-          const conflict = await get(newRef);
-          if (conflict.exists()) {
+          const [videoConflict, aliasConflict] = await Promise.all([
+            get(newRef),
+            get(ref(db, `aliases/${newSlug}`))
+          ]);
+          if (videoConflict.exists() || aliasConflict.exists()) {
             editStatus.textContent = `Peringatan: Kode "${newSlug}" sudah digunakan sebelumnya.`;
             return;
           }
@@ -985,10 +1059,10 @@
     });
 
     document.getElementById("deleteVideoBtn").addEventListener("click", async () => {
-      if (!currentVideoId) return;
-      if (!confirm(`Hapus video "${currentVideoData?.title || currentVideoId}"?`)) return;
+      if (!currentSourceId) return;
+      if (!confirm(`Hapus video "${currentVideoData?.title || currentSourceId}"?`)) return;
       try {
-        await remove(ref(db, `videos/${currentVideoId}`));
+        await remove(ref(db, `videos/${currentSourceId}`));
         closeEditModal();
         navigateTo(getBaseUrl());
       } catch (err) {
