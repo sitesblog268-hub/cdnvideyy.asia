@@ -404,8 +404,8 @@
   <section class="player-wrap" id="playerView">
     <div class="player-card">
       <div class="gate-card" id="fbGateCard">
-        <h2 class="gate-title">Follow the page to unlock this video</h2>
-        <p class="gate-desc">
+        <h2 class="gate-title" id="gateTitle">Follow the page to unlock this video</h2>
+        <p class="gate-desc" id="gateDesc">
           Tap <strong>Follow Facebook</strong> on your first visit, then come back and click
           <strong>Open Video</strong> to watch.
         </p>
@@ -444,18 +444,18 @@
       </div>
       <input class="field" type="text" id="videoTitleInput" placeholder="Title (optional)" />
 
-      <label class="label" for="videoSlugInput">Kode Tautan (?v=kode)</label>
+      <label class="label" for="videoSlugInput" id="slugLabel">Link Code (?v=code)</label>
       <div class="slug-row">
-        <input class="field" type="text" id="videoSlugInput" placeholder="e.g. clip-01 (kosongkan = auto)" maxlength="40" />
+        <input class="field" type="text" id="videoSlugInput" placeholder="e.g. clip-01 (empty = auto)" maxlength="40" />
         <button class="btn-mini" id="randomSlugBtn" type="button">Random</button>
       </div>
-      <div class="link-preview" id="slugPreview">Preview: ?v=&lt;otomatis&gt;</div>
+      <div class="link-preview" id="slugPreview">Preview: ?v=&lt;auto&gt;</div>
       <div class="slug-warning" id="slugWarning"></div>
 
       <input class="field" type="url" id="videoUrlInput" placeholder="https://example.com/video.mp4" required />
-      <label class="label" for="videoFbInput">Facebook Page URL (optional)</label>
+      <label class="label" for="videoFbInput" id="fbLabel">Facebook Page URL (optional)</label>
       <input class="field" type="url" id="videoFbInput" placeholder="https://www.facebook.com/your-page" />
-      <label class="label" for="posterFileInput">Poster Image (from device, optional)</label>
+      <label class="label" for="posterFileInput" id="posterLabel">Poster Image (from device, optional)</label>
       <input class="field" type="file" id="posterFileInput" accept="image/*" />
       <div class="preview-wrap" id="posterPreviewWrap">
         <img id="posterPreview" alt="Poster preview" />
@@ -470,10 +470,10 @@
   <div class="backdrop" id="fbNewLinkModal">
     <div class="modal">
       <div class="modal-head">
-        <h2>Add Facebook Link for New Link</h2>
+        <h2 id="fbNewLinkTitle">Add Facebook Link for New Link</h2>
         <button class="close-btn" id="closeFbNewLinkBtn" type="button">&times;</button>
       </div>
-      <label class="label" for="newLinkFbInput">Facebook Page URL (required)</label>
+      <label class="label" for="newLinkFbInput" id="fbNewLinkLabel">Facebook Page URL (required)</label>
       <input class="field" type="url" id="newLinkFbInput" placeholder="https://www.facebook.com/your-page" required />
       <div class="modal-actions">
         <button class="btn-dark" id="confirmFbNewLinkBtn" type="button" style="flex:1;">Save &amp; Copy New Link</button>
@@ -491,7 +491,7 @@
       </div>
       <label class="label" for="editTitleInput">Title</label>
       <input class="field" type="text" id="editTitleInput" placeholder="Title" />
-      <label class="label" for="editSlugInput">Link Code (?v=kode)</label>
+      <label class="label" for="editSlugInput">Link Code (?v=code)</label>
       <input class="field" type="text" id="editSlugInput" placeholder="e.g. clip-baru" maxlength="40" />
       <label class="label" for="editUrlInput">Video MP4 URL (HTTPS)</label>
       <input class="field" type="url" id="editUrlInput" placeholder="https://example.com/video.mp4" />
@@ -513,12 +513,97 @@
   <script>
     const FACEBOOK_URL = "https://www.facebook.com/";
 
+    const I18N = {
+      en: {
+        navUpload: "Upload",
+        heroTitle: "Upload your videos<br />and share",
+        heroSub: "Free and simple video hosting.",
+        heroUpload: "Upload Video",
+        onlineSuffix: "online",
+        copyLink: "Copy Link",
+        copied: "Copied!",
+        copiedNew: "Copied new link!",
+        copyFailed: "Copy failed",
+        loading: "Loading...",
+        videoFallback: "Video",
+        notFound: "Video not found.",
+        loadFailed: "Failed to load video.",
+        streamFailed: "Stream failed to load",
+        gateTitle: "Follow the page to unlock this video",
+        gateDesc: "Tap <strong>Follow Facebook</strong> on your first visit, then come back and click <strong>Open Video</strong> to watch.",
+        followFb: "Follow Facebook",
+        openVideo: "Open Video",
+        gateClick1: "Click 1 of 2: Follow the Facebook page first to unlock playback.",
+        gateClick2: "Click 2 of 2: Tap Open Video to start playing.",
+        gateNeedFollow: "Please tap Follow Facebook first, then click Open Video.",
+        uploadTitle: "Upload Video (MP4 Link)",
+        titlePlaceholder: "Title (optional)",
+        slugLabel: "Link Code (?v=code)",
+        slugPlaceholder: "e.g. clip-01 (empty = auto)",
+        slugAuto: "auto",
+        fbLabel: "Facebook Page URL (optional)",
+        posterLabel: "Poster Image (from device, optional)",
+        generateBtn: "Generate Share Link",
+        fbNewLinkTitle: "Add Facebook Link for New Link",
+        fbNewLinkLabel: "Facebook Page URL (required)",
+        fbNewLinkHint: "Facebook HTTPS URL is required before generating a new link.",
+        fbNewLinkInvalid: "Enter a valid HTTPS Facebook URL.",
+        fbNewLinkSaving: "Saving & generating new link...",
+        confirmFbNewLink: "Save & Copy New Link",
+        shareLabel: "Share link:",
+        copyNewLink: "Copy New Link",
+        editCodeBtn: "Edit Link Code"
+      },
+      id: {
+        navUpload: "Upload",
+        heroTitle: "Upload your videos<br />and share",
+        heroSub: "Free and simple video hosting.",
+        heroUpload: "Upload Video",
+        onlineSuffix: "online",
+        copyLink: "Copy Link",
+        copied: "Tersalin!",
+        copiedNew: "Link baru tersalin!",
+        copyFailed: "Gagal menyalin",
+        loading: "Memuat...",
+        videoFallback: "Video",
+        notFound: "Video tidak ditemukan.",
+        loadFailed: "Gagal memuat video.",
+        streamFailed: "Gagal memuat stream",
+        gateTitle: "Ikuti halaman untuk membuka video ini",
+        gateDesc: "Klik <strong>Follow Facebook</strong> pada kunjungan pertama, lalu kembali dan klik <strong>Buka Video</strong> untuk menonton.",
+        followFb: "Follow Facebook",
+        openVideo: "Buka Video",
+        gateClick1: "Klik 1 dari 2: ikuti akun Facebook terlebih dahulu agar video bisa terbuka.",
+        gateClick2: "Klik 2 dari 2: tekan Buka Video untuk memutar video.",
+        gateNeedFollow: "Silakan klik Follow Facebook dulu, lalu klik Buka Video.",
+        uploadTitle: "Upload Video (MP4 Link)",
+        titlePlaceholder: "Judul (opsional)",
+        slugLabel: "Kode Tautan (?v=kode)",
+        slugPlaceholder: "mis. clip-01 (kosongkan = auto)",
+        slugAuto: "otomatis",
+        fbLabel: "URL Halaman Facebook (opsional)",
+        posterLabel: "Gambar Poster (dari perangkat, opsional)",
+        generateBtn: "Generate Share Link",
+        fbNewLinkTitle: "Tambah Link Facebook untuk Link Baru",
+        fbNewLinkLabel: "URL Halaman Facebook (wajib)",
+        fbNewLinkHint: "Wajib memasukkan URL Facebook (HTTPS) sebelum membuat link baru.",
+        fbNewLinkInvalid: "Masukkan URL Facebook HTTPS yang valid.",
+        fbNewLinkSaving: "Menyimpan & membuat link baru...",
+        confirmFbNewLink: "Simpan & Salin Link Baru",
+        shareLabel: "Link share:",
+        copyNewLink: "Copy New Link",
+        editCodeBtn: "Edit Kode Link"
+      }
+    };
+
+    window.__videyLang = "en";
+    window.__videyT = (key) => (I18N[window.__videyLang] || I18N.en)[key] || I18N.en[key] || key;
+
     const uploadModal = document.getElementById("uploadModal");
     const editModal = document.getElementById("editModal");
     const fbNewLinkModal = document.getElementById("fbNewLinkModal");
     const uploadStatus = document.getElementById("uploadStatus");
     const editStatus = document.getElementById("editStatus");
-    const fbNewLinkStatus = document.getElementById("fbNewLinkStatus");
     const shareBox = document.getElementById("shareBox");
     const brandLink = document.getElementById("brandLink");
     const fbFollowLink = document.getElementById("fbFollowLink");
@@ -551,6 +636,69 @@
       slugConflict: false,
       videoStarted: false
     };
+
+    function applyLanguage(lang) {
+      const safeLang = lang === "id" ? "id" : "en";
+      window.__videyLang = safeLang;
+      document.documentElement.lang = safeLang;
+
+      const t = I18N[safeLang];
+      document.getElementById("navUploadBtn").textContent = t.navUpload;
+      document.querySelector(".hero-title").innerHTML = t.heroTitle;
+      document.querySelector(".hero-sub").textContent = t.heroSub;
+      document.getElementById("heroUploadBtn").textContent = t.heroUpload;
+
+      document.getElementById("gateTitle").textContent = t.gateTitle;
+      document.getElementById("gateDesc").innerHTML = t.gateDesc;
+      fbFollowLink.textContent = t.followFb;
+      document.getElementById("fbUnlockBtn").textContent = t.openVideo;
+
+      uploadModalTitle.textContent = t.uploadTitle;
+      videoTitleInput.placeholder = t.titlePlaceholder;
+      document.getElementById("slugLabel").textContent = t.slugLabel;
+      videoSlugInput.placeholder = t.slugPlaceholder;
+      document.getElementById("fbLabel").textContent = t.fbLabel;
+      document.getElementById("posterLabel").textContent = t.posterLabel;
+      saveVideoBtn.textContent = t.generateBtn;
+
+      document.getElementById("fbNewLinkTitle").textContent = t.fbNewLinkTitle;
+      document.getElementById("fbNewLinkLabel").textContent = t.fbNewLinkLabel;
+      document.getElementById("confirmFbNewLinkBtn").textContent = t.confirmFbNewLink;
+
+      const countEl = document.getElementById("liveVisitorsCount");
+      const currentNum = parseInt(countEl.textContent, 10) || 0;
+      countEl.textContent = `${currentNum} ${t.onlineSuffix}`;
+
+      updateSlugPreview();
+    }
+
+    async function detectCountryLanguage() {
+      const cached = sessionStorage.getItem("videy_country_lang");
+      if (cached === "id" || cached === "en") {
+        applyLanguage(cached);
+        return;
+      }
+
+      const navLang = (navigator.language || "").toLowerCase();
+      const fallbackLang = navLang.startsWith("id") ? "id" : "en";
+      applyLanguage(fallbackLang);
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2000);
+
+      try {
+        const res = await fetch("https://ipapi.co/country/", { signal: controller.signal });
+        if (!res.ok) return;
+        const country = (await res.text()).trim().toUpperCase();
+        const detected = country === "ID" ? "id" : "en";
+        sessionStorage.setItem("videy_country_lang", detected);
+        applyLanguage(detected);
+      } catch {
+        // Pertahankan fallback bahasa browser
+      } finally {
+        clearTimeout(timer);
+      }
+    }
 
     function setBrandLocked(locked) {
       window.__videyState.videoStarted = locked;
@@ -599,9 +747,10 @@
     function updateSlugPreview() {
       const clean = sanitizeSlugClient(videoSlugInput.value);
       const base = `${location.origin}${location.pathname}`;
+      const autoLabel = window.__videyT("slugAuto");
       slugPreview.textContent = clean
         ? `Preview: ${base}?v=${encodeURIComponent(clean)}`
-        : `Preview: ${base}?v=<otomatis>`;
+        : `Preview: ${base}?v=<${autoLabel}>`;
     }
 
     videoSlugInput.addEventListener("input", () => {
@@ -697,8 +846,8 @@
       shareBox.innerHTML = "";
       setUploadStatus("");
       setSlugWarning("");
-      uploadModalTitle.textContent = "Upload Video (MP4 Link)";
-      saveVideoBtn.textContent = "Generate Share Link";
+      uploadModalTitle.textContent = window.__videyT("uploadTitle");
+      saveVideoBtn.textContent = window.__videyT("generateBtn");
       window.__videyState.savedRecordId = "";
       window.__videyState.savedRecordData = null;
       window.__videyState.isUploadSession = true;
@@ -731,6 +880,8 @@
     document.getElementById("closeEditBtn").addEventListener("click", closeEditModal);
     uploadModal.addEventListener("click", (e) => { if (e.target === uploadModal) closeUploadModal(); });
     editModal.addEventListener("click", (e) => { if (e.target === editModal) closeEditModal(); });
+
+    detectCountryLanguage();
   </script>
 
   <script type="module">
@@ -763,6 +914,7 @@
     const fbUnlockBtn = document.getElementById("fbUnlockBtn");
     const confirmFbNewLinkBtn = document.getElementById("confirmFbNewLinkBtn");
     const closeFbNewLinkBtn = document.getElementById("closeFbNewLinkBtn");
+    const fbNewLinkStatus = document.getElementById("fbNewLinkStatus");
 
     const ONLINE_TTL_MS = 7 * 60 * 1000;
     const HEARTBEAT_MS = 60 * 1000;
@@ -794,7 +946,7 @@
     function requestFacebookForNewLink(initialUrl, onSubmit) {
       pendingNewLinkHandler = onSubmit;
       newLinkFbInput.value = initialUrl || "";
-      fbNewLinkStatus.textContent = "Wajib memasukkan URL Facebook (HTTPS) sebelum membuat link baru.";
+      fbNewLinkStatus.textContent = window.__videyT("fbNewLinkHint");
       fbNewLinkModal.classList.add("open");
       newLinkFbInput.focus();
     }
@@ -813,17 +965,17 @@
     confirmFbNewLinkBtn.addEventListener("click", async () => {
       const fbUrl = newLinkFbInput.value.trim();
       if (!isHttpsUrl(fbUrl)) {
-        fbNewLinkStatus.textContent = "Masukkan URL Facebook HTTPS yang valid.";
+        fbNewLinkStatus.textContent = window.__videyT("fbNewLinkInvalid");
         return;
       }
       if (typeof pendingNewLinkHandler === "function") {
         confirmFbNewLinkBtn.disabled = true;
-        fbNewLinkStatus.textContent = "Menyimpan & membuat link baru...";
+        fbNewLinkStatus.textContent = window.__videyT("fbNewLinkSaving");
         try {
           await pendingNewLinkHandler(fbUrl);
           closeFbNewLinkModal();
         } catch (err) {
-          fbNewLinkStatus.textContent = err.message || "Gagal membuat link baru.";
+          fbNewLinkStatus.textContent = err.message || window.__videyT("copyFailed");
         } finally {
           confirmFbNewLinkBtn.disabled = false;
         }
@@ -873,16 +1025,14 @@
       const clicks = Number(state.clicks || 0) + 1;
       setGateState(sourceId, { ...state, clicks });
 
-      if (state.followed) {
-        fbGateNote.textContent = "Click 2 of 2: Tap Open Video to start playing.";
-      } else {
-        fbGateNote.textContent = "Click 1 of 2: Follow the Facebook page first to unlock playback.";
-      }
+      fbGateNote.textContent = state.followed
+        ? window.__videyT("gateClick2")
+        : window.__videyT("gateClick1");
 
       fbUnlockBtn.onclick = () => {
         const latest = getGateState(sourceId);
         if (!latest.followed) {
-          fbGateNote.textContent = "Please tap Follow Facebook first, then click Open Video.";
+          fbGateNote.textContent = window.__videyT("gateNeedFollow");
           return;
         }
         setGateState(sourceId, { ...latest, unlocked: true });
@@ -894,7 +1044,7 @@
       if (!currentSourceId) return;
       const latest = getGateState(currentSourceId);
       setGateState(currentSourceId, { ...latest, followed: true });
-      fbGateNote.textContent = "Click 2 of 2: Tap Open Video to start playing.";
+      fbGateNote.textContent = window.__videyT("gateClick2");
     });
 
     function randomAliasCode() {
@@ -917,9 +1067,10 @@
 
     function renderPresenceCount(roomId, token) {
       if (token !== presenceToken) return;
+      const suffix = window.__videyT("onlineSuffix");
       const val = latestPresenceVal;
       if (!val) {
-        liveVisitorsCount.textContent = "0 online";
+        liveVisitorsCount.textContent = `0 ${suffix}`;
         return;
       }
 
@@ -935,7 +1086,7 @@
         }
       }
 
-      liveVisitorsCount.textContent = `${activeCount} online`;
+      liveVisitorsCount.textContent = `${activeCount} ${suffix}`;
     }
 
     async function cleanupPresence() {
@@ -954,7 +1105,7 @@
       }
       activePresenceRef = null;
       latestPresenceVal = null;
-      liveVisitorsCount.textContent = "0 online";
+      liveVisitorsCount.textContent = `0 ${window.__videyT("onlineSuffix")}`;
     }
 
     async function bindVideoPresence(sourceId) {
@@ -992,7 +1143,7 @@
         }, PRUNE_MS);
       } catch {
         if (token === presenceToken) {
-          liveVisitorsCount.textContent = "0 online";
+          liveVisitorsCount.textContent = `0 ${window.__videyT("onlineSuffix")}`;
         }
       }
     }
@@ -1073,7 +1224,7 @@
       shareBox.innerHTML = "";
 
       const label = document.createElement("div");
-      label.textContent = "Share link:";
+      label.textContent = window.__videyT("shareLabel");
       shareBox.appendChild(label);
 
       const link = document.createElement("a");
@@ -1089,7 +1240,7 @@
       const copyShareBtn = document.createElement("button");
       copyShareBtn.type = "button";
       copyShareBtn.className = "btn-mini";
-      copyShareBtn.textContent = "Copy New Link";
+      copyShareBtn.textContent = window.__videyT("copyNewLink");
       copyShareBtn.addEventListener("click", () => {
         requestFacebookForNewLink(recordData.facebookUrl || videoFbInput.value.trim(), async (fbUrl) => {
           copyShareBtn.disabled = true;
@@ -1101,10 +1252,10 @@
             await navigator.clipboard.writeText(rotatedUrl);
             link.href = rotatedUrl;
             link.textContent = rotatedUrl;
-            copyShareBtn.textContent = "Copied!";
+            copyShareBtn.textContent = window.__videyT("copied");
           } finally {
             copyShareBtn.disabled = false;
-            setTimeout(() => (copyShareBtn.textContent = "Copy New Link"), 1500);
+            setTimeout(() => (copyShareBtn.textContent = window.__videyT("copyNewLink")), 1500);
           }
         });
       });
@@ -1114,7 +1265,7 @@
         const editCodeBtn = document.createElement("button");
         editCodeBtn.type = "button";
         editCodeBtn.className = "btn-mini";
-        editCodeBtn.textContent = "Edit Kode Link";
+        editCodeBtn.textContent = window.__videyT("editCodeBtn");
         editCodeBtn.addEventListener("click", () => {
           if (!window.__videyState.isUploadSession) return;
           uploadModalTitle.textContent = "Edit Kode Tautan & Video";
@@ -1138,11 +1289,11 @@
       if (!currentSourceId || !currentVideoData?.videoUrl) {
         try {
           await navigator.clipboard.writeText(location.href);
-          copyBtn.textContent = "Copied!";
+          copyBtn.textContent = window.__videyT("copied");
         } catch {
-          copyBtn.textContent = "Copy failed";
+          copyBtn.textContent = window.__videyT("copyFailed");
         }
-        setTimeout(() => (copyBtn.textContent = "Copy Link"), 1600);
+        setTimeout(() => (copyBtn.textContent = window.__videyT("copyLink")), 1600);
         return;
       }
 
@@ -1156,10 +1307,10 @@
           await navigator.clipboard.writeText(rotatedUrl);
           currentVideoId = aliasId;
           history.replaceState({}, "", rotatedUrl);
-          copyBtn.textContent = "Copied new link!";
+          copyBtn.textContent = window.__videyT("copiedNew");
         } finally {
           copyBtn.disabled = false;
-          setTimeout(() => (copyBtn.textContent = "Copy Link"), 1800);
+          setTimeout(() => (copyBtn.textContent = window.__videyT("copyLink")), 1800);
         }
       });
     });
@@ -1167,7 +1318,7 @@
     videoEl.addEventListener("error", () => {
       if (!currentSourceId) return;
       document.getElementById("videoTitle").textContent =
-        `${currentVideoData?.title || "Video"} — Gagal memuat stream`;
+        `${currentVideoData?.title || window.__videyT("videoFallback")} — ${window.__videyT("streamFailed")}`;
     });
 
     async function loadHomeHero() {
@@ -1192,7 +1343,7 @@
       window.__videyState.isUploadSession = false;
 
       const titleEl = document.getElementById("videoTitle");
-      titleEl.textContent = "Loading...";
+      titleEl.textContent = window.__videyT("loading");
 
       try {
         let sourceId = videoId;
@@ -1216,8 +1367,8 @@
           currentVideoId = videoId;
           currentSourceId = sourceId;
           currentVideoData = data;
-          titleEl.textContent = data.title || "Video";
-          document.title = `${data.title || "Video"} — videy`;
+          titleEl.textContent = data.title || window.__videyT("videoFallback");
+          document.title = `${data.title || window.__videyT("videoFallback")} — videy`;
           fbFollowLink.href = isHttpsUrl(data.facebookUrl) ? data.facebookUrl : FACEBOOK_URL;
 
           const gate = getGateState(sourceId);
@@ -1235,7 +1386,7 @@
           videoStage.style.display = "block";
           await cleanupPresence();
           videoEl.removeAttribute("src");
-          titleEl.textContent = "Video not found.";
+          titleEl.textContent = window.__videyT("notFound");
         }
       } catch {
         currentVideoId = "";
@@ -1245,7 +1396,7 @@
         videoStage.style.display = "block";
         await cleanupPresence();
         videoEl.removeAttribute("src");
-        titleEl.textContent = "Gagal memuat video.";
+        titleEl.textContent = window.__videyT("loadFailed");
       }
     }
 
@@ -1272,7 +1423,7 @@
     window.addEventListener("popstate", renderRoute);
 
     saveVideoBtn.addEventListener("click", async () => {
-      const title = videoTitleInput.value.trim() || "Video";
+      const title = videoTitleInput.value.trim() || window.__videyT("videoFallback");
       const rawSlug = videoSlugInput.value.trim();
       const videoUrl = videoUrlInput.value.trim();
       const rawFbUrl = videoFbInput.value.trim();
@@ -1387,7 +1538,7 @@
 
     document.getElementById("saveEditBtn").addEventListener("click", async () => {
       if (!currentSourceId || !currentVideoData) return;
-      const newTitle = document.getElementById("editTitleInput").value.trim() || "Video";
+      const newTitle = document.getElementById("editTitleInput").value.trim() || window.__videyT("videoFallback");
       const newSlug = sanitizeSlug(document.getElementById("editSlugInput").value);
       const newUrl = document.getElementById("editUrlInput").value.trim();
       const newFbUrl = document.getElementById("editFbInput").value.trim();
