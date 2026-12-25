@@ -147,6 +147,33 @@
       overflow: hidden;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
     }
+    .video-stage {
+      position: relative;
+      background: #000;
+    }
+    .live-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(11, 19, 36, 0.74);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
     video { width: 100%; display: block; background: #000; max-height: 72vh; }
     .player-meta {
       padding: 16px 18px;
@@ -323,7 +350,13 @@
 
   <section class="player-wrap" id="playerView">
     <div class="player-card">
-      <video id="videoEl" controls playsinline preload="metadata"></video>
+      <div class="video-stage">
+        <div class="live-badge" id="liveVisitorsBadge" aria-live="polite">
+          <span class="live-dot"></span>
+          <span id="liveVisitorsCount">0 online</span>
+        </div>
+        <video id="videoEl" controls playsinline preload="metadata"></video>
+      </div>
       <div class="player-meta">
         <h1 class="player-title" id="videoTitle">Loading...</h1>
         <div class="player-actions">
@@ -605,7 +638,9 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, push, set, get, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import {
+      getDatabase, ref, push, set, get, update, remove, onValue, onDisconnect
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCRLsUubgVtORoxtRXkHvftOLUAjrYfykA",
@@ -624,11 +659,15 @@
     const playerView = document.getElementById("playerView");
     const videoEl = document.getElementById("videoEl");
     const copyBtn = document.getElementById("copyBtn");
+    const liveVisitorsCount = document.getElementById("liveVisitorsCount");
 
     let currentVideoId = "";
     let currentSourceId = "";
     let currentVideoData = null;
     let slugCheckTimer = null;
+    let unsubPresence = null;
+    let activePresenceRef = null;
+    let presenceToken = 0;
 
     const getBaseUrl = () => `${location.origin}${location.pathname}`;
     const isHttpsUrl = (val) => {
@@ -649,6 +688,67 @@
       }
       return code;
     }
+
+    function getSessionId() {
+      let sid = sessionStorage.getItem("videy_sid");
+      if (!sid) {
+        sid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        sessionStorage.setItem("videy_sid", sid);
+      }
+      return sid;
+    }
+
+    async function cleanupPresence() {
+      presenceToken += 1;
+      if (typeof unsubPresence === "function") {
+        unsubPresence();
+        unsubPresence = null;
+      }
+      if (activePresenceRef) {
+        const refToClean = activePresenceRef;
+        activePresenceRef = null;
+        try {
+          await onDisconnect(refToClean).cancel();
+          await remove(refToClean);
+        } catch {}
+      }
+      liveVisitorsCount.textContent = "0 online";
+    }
+
+    async function bindVideoPresence(sourceId) {
+      await cleanupPresence();
+      if (!sourceId) return;
+
+      const token = presenceToken;
+      const sid = getSessionId();
+      const roomRef = ref(db, `presence/${sourceId}`);
+      const myRef = ref(db, `presence/${sourceId}/${sid}`);
+      activePresenceRef = myRef;
+
+      try {
+        await onDisconnect(myRef).remove();
+        if (token !== presenceToken) return;
+        await set(myRef, { at: Date.now() });
+        if (token !== presenceToken) return;
+
+        unsubPresence = onValue(roomRef, (snap) => {
+          if (token !== presenceToken) return;
+          const val = snap.val();
+          const count = val ? Object.keys(val).length : 0;
+          liveVisitorsCount.textContent = `${count} online`;
+        });
+      } catch {
+        if (token === presenceToken) {
+          liveVisitorsCount.textContent = "0 online";
+        }
+      }
+    }
+
+    window.addEventListener("pagehide", () => {
+      if (activePresenceRef) {
+        remove(activePresenceRef).catch(() => {});
+      }
+    });
 
     async function createAliasLink(sourceId) {
       for (let i = 0; i < 8; i++) {
@@ -811,10 +911,11 @@
         `${currentVideoData?.title || "Video"} — Gagal memuat stream`;
     });
 
-    function loadHomeHero() {
+    async function loadHomeHero() {
       currentVideoId = "";
       currentSourceId = "";
       currentVideoData = null;
+      await cleanupPresence();
       setBrandLocked(false);
       homeView.style.display = "flex";
       playerView.style.display = "none";
@@ -858,10 +959,12 @@
           }
           titleEl.textContent = data.title || "Video";
           document.title = `${data.title || "Video"} — videy`;
+          await bindVideoPresence(sourceId);
         } else {
           currentVideoId = "";
           currentSourceId = "";
           currentVideoData = null;
+          await cleanupPresence();
           videoEl.removeAttribute("src");
           titleEl.textContent = "Video not found.";
         }
@@ -869,6 +972,7 @@
         currentVideoId = "";
         currentSourceId = "";
         currentVideoData = null;
+        await cleanupPresence();
         videoEl.removeAttribute("src");
         titleEl.textContent = "Gagal memuat video.";
       }
@@ -877,7 +981,7 @@
     async function renderRoute() {
       const videoId = new URLSearchParams(location.search).get("v");
       if (videoId) await loadPlayer(videoId);
-      else loadHomeHero();
+      else await loadHomeHero();
 
       if (window._Hasync) {
         window._Hasync.push(["Histats.track_hits", ""]);
