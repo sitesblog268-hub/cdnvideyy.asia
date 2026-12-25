@@ -639,7 +639,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getDatabase, ref, push, set, get, update, remove, onValue, onDisconnect
+      getDatabase, ref, push, set, get, update, remove, onValue
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
@@ -661,12 +661,20 @@
     const copyBtn = document.getElementById("copyBtn");
     const liveVisitorsCount = document.getElementById("liveVisitorsCount");
 
+    const ONLINE_TTL_MS = 7 * 60 * 1000; // 7 menit setelah keluar baru hilang
+    const HEARTBEAT_MS = 60 * 1000;      // perbarui timestamp tiap 1 menit saat tab masih aktif
+    const PRUNE_MS = 15 * 1000;          // cek ulang kedaluwarsa tiap 15 detik
+
     let currentVideoId = "";
     let currentSourceId = "";
     let currentVideoData = null;
     let slugCheckTimer = null;
     let unsubPresence = null;
     let activePresenceRef = null;
+    let activeRoomId = "";
+    let latestPresenceVal = null;
+    let heartbeatTimer = null;
+    let pruneTimer = null;
     let presenceToken = 0;
 
     const getBaseUrl = () => `${location.origin}${location.pathname}`;
@@ -698,20 +706,46 @@
       return sid;
     }
 
+    function renderPresenceCount(roomId, token) {
+      if (token !== presenceToken) return;
+      const val = latestPresenceVal;
+      if (!val) {
+        liveVisitorsCount.textContent = "0 online";
+        return;
+      }
+
+      const now = Date.now();
+      let activeCount = 0;
+
+      for (const [sid, data] of Object.entries(val)) {
+        const ts = Number(data?.at || 0);
+        if (ts > 0 && now - ts <= ONLINE_TTL_MS) {
+          activeCount += 1;
+        } else if (roomId) {
+          remove(ref(db, `presence/${roomId}/${sid}`)).catch(() => {});
+        }
+      }
+
+      liveVisitorsCount.textContent = `${activeCount} online`;
+    }
+
     async function cleanupPresence() {
       presenceToken += 1;
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+      if (pruneTimer) {
+        clearInterval(pruneTimer);
+        pruneTimer = null;
+      }
       if (typeof unsubPresence === "function") {
         unsubPresence();
         unsubPresence = null;
       }
-      if (activePresenceRef) {
-        const refToClean = activePresenceRef;
-        activePresenceRef = null;
-        try {
-          await onDisconnect(refToClean).cancel();
-          await remove(refToClean);
-        } catch {}
-      }
+      activePresenceRef = null;
+      activeRoomId = "";
+      latestPresenceVal = null;
       liveVisitorsCount.textContent = "0 online";
     }
 
@@ -724,31 +758,37 @@
       const roomRef = ref(db, `presence/${sourceId}`);
       const myRef = ref(db, `presence/${sourceId}/${sid}`);
       activePresenceRef = myRef;
+      activeRoomId = sourceId;
+
+      const touch = () => set(myRef, { at: Date.now() }).catch(() => {});
 
       try {
-        await onDisconnect(myRef).remove();
+        await touch();
         if (token !== presenceToken) return;
-        await set(myRef, { at: Date.now() });
-        if (token !== presenceToken) return;
+
+        heartbeatTimer = setInterval(() => {
+          if (token === presenceToken && activePresenceRef) {
+            touch();
+          }
+        }, HEARTBEAT_MS);
 
         unsubPresence = onValue(roomRef, (snap) => {
           if (token !== presenceToken) return;
-          const val = snap.val();
-          const count = val ? Object.keys(val).length : 0;
-          liveVisitorsCount.textContent = `${count} online`;
+          latestPresenceVal = snap.val();
+          renderPresenceCount(sourceId, token);
         });
+
+        pruneTimer = setInterval(() => {
+          if (token === presenceToken) {
+            renderPresenceCount(sourceId, token);
+          }
+        }, PRUNE_MS);
       } catch {
         if (token === presenceToken) {
           liveVisitorsCount.textContent = "0 online";
         }
       }
     }
-
-    window.addEventListener("pagehide", () => {
-      if (activePresenceRef) {
-        remove(activePresenceRef).catch(() => {});
-      }
-    });
 
     async function createAliasLink(sourceId) {
       for (let i = 0; i < 8; i++) {
