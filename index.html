@@ -16,8 +16,6 @@
       --danger: #dc2626;
       --danger-bg: #fef2f2;
       --ok: #15803d;
-      --fb: #1877f2;
-      --fb-hover: #1565d8;
     }
     * { box-sizing: border-box; }
     body {
@@ -68,22 +66,6 @@
     }
     .btn-dark:hover { background: var(--btn-hover); }
     .btn-dark:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-fb {
-      background: var(--fb);
-      color: #fff;
-      border: none;
-      font-weight: 600;
-      font-size: 0.92rem;
-      padding: 11px 20px;
-      border-radius: 999px;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    .btn-fb:hover { background: var(--fb-hover); }
     .btn-outline {
       background: var(--surface);
       color: var(--ink);
@@ -203,41 +185,6 @@
     }
     .player-title { margin: 0; font-size: 1rem; font-weight: 700; }
     .player-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-    /* Gate Notice */
-    .gate-card {
-      display: none;
-      padding: 36px 24px;
-      text-align: center;
-      background: #f8fafc;
-      border-bottom: 1px solid var(--border);
-    }
-    .gate-card.open { display: block; }
-    .gate-title {
-      margin: 0 0 8px;
-      font-size: 1.2rem;
-      font-weight: 800;
-      color: var(--ink);
-    }
-    .gate-desc {
-      margin: 0 auto 20px;
-      max-width: 460px;
-      font-size: 0.94rem;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-    .gate-actions {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-    .gate-note {
-      margin-top: 12px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      min-height: 18px;
-    }
 
     /* Modal */
     .backdrop {
@@ -403,22 +350,7 @@
 
   <section class="player-wrap" id="playerView">
     <div class="player-card">
-      <div class="gate-card" id="fbGateCard">
-        <h2 class="gate-title" id="gateTitle">Follow the page to unlock this video</h2>
-        <p class="gate-desc" id="gateDesc">
-          Tap <strong>Follow Facebook</strong> on your first visit, then come back and click
-          <strong>Open Video</strong> to watch.
-        </p>
-        <div class="gate-actions">
-          <a class="btn-fb" id="fbFollowLink" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">
-            Follow Facebook
-          </a>
-          <button class="btn-dark" id="fbUnlockBtn" type="button">Open Video</button>
-        </div>
-        <div class="gate-note" id="fbGateNote">Click 1 of 2: Follow the Facebook page first.</div>
-      </div>
-
-      <div class="video-stage" id="videoStage">
+      <div class="video-stage">
         <div class="live-badge" id="liveVisitorsBadge" aria-live="polite">
           <span class="live-dot"></span>
           <span id="liveVisitorsCount">0 online</span>
@@ -444,18 +376,16 @@
       </div>
       <input class="field" type="text" id="videoTitleInput" placeholder="Title (optional)" />
 
-      <label class="label" for="videoSlugInput" id="slugLabel">Link Code (?v=code)</label>
+      <label class="label" for="videoSlugInput">Kode Tautan (?v=kode)</label>
       <div class="slug-row">
-        <input class="field" type="text" id="videoSlugInput" placeholder="e.g. clip-01 (empty = auto)" maxlength="40" />
+        <input class="field" type="text" id="videoSlugInput" placeholder="e.g. clip-01 (kosongkan = auto)" maxlength="40" />
         <button class="btn-mini" id="randomSlugBtn" type="button">Random</button>
       </div>
-      <div class="link-preview" id="slugPreview">Preview: ?v=&lt;auto&gt;</div>
+      <div class="link-preview" id="slugPreview">Preview: ?v=&lt;otomatis&gt;</div>
       <div class="slug-warning" id="slugWarning"></div>
 
       <input class="field" type="url" id="videoUrlInput" placeholder="https://example.com/video.mp4" required />
-      <label class="label" for="videoFbInput" id="fbLabel">Facebook Page URL (optional)</label>
-      <input class="field" type="url" id="videoFbInput" placeholder="https://www.facebook.com/your-page" />
-      <label class="label" for="posterFileInput" id="posterLabel">Poster Image (from device, optional)</label>
+      <label class="label" for="posterFileInput">Poster Image (from device, optional)</label>
       <input class="field" type="file" id="posterFileInput" accept="image/*" />
       <div class="preview-wrap" id="posterPreviewWrap">
         <img id="posterPreview" alt="Poster preview" />
@@ -463,22 +393,6 @@
       <button class="btn-dark" id="saveVideoBtn" type="button" style="width:100%;">Generate Share Link</button>
       <div class="share-box" id="shareBox"></div>
       <div class="status" id="uploadStatus"></div>
-    </div>
-  </div>
-
-  <!-- Modal Facebook Wajib untuk Link Baru -->
-  <div class="backdrop" id="fbNewLinkModal">
-    <div class="modal">
-      <div class="modal-head">
-        <h2 id="fbNewLinkTitle">Add Facebook Link for New Link</h2>
-        <button class="close-btn" id="closeFbNewLinkBtn" type="button">&times;</button>
-      </div>
-      <label class="label" for="newLinkFbInput" id="fbNewLinkLabel">Facebook Page URL (required)</label>
-      <input class="field" type="url" id="newLinkFbInput" placeholder="https://www.facebook.com/your-page" required />
-      <div class="modal-actions">
-        <button class="btn-dark" id="confirmFbNewLinkBtn" type="button" style="flex:1;">Save &amp; Copy New Link</button>
-      </div>
-      <div class="status" id="fbNewLinkStatus"></div>
     </div>
   </div>
 
@@ -491,12 +405,10 @@
       </div>
       <label class="label" for="editTitleInput">Title</label>
       <input class="field" type="text" id="editTitleInput" placeholder="Title" />
-      <label class="label" for="editSlugInput">Link Code (?v=code)</label>
+      <label class="label" for="editSlugInput">Link Code (?v=kode)</label>
       <input class="field" type="text" id="editSlugInput" placeholder="e.g. clip-baru" maxlength="40" />
       <label class="label" for="editUrlInput">Video MP4 URL (HTTPS)</label>
       <input class="field" type="url" id="editUrlInput" placeholder="https://example.com/video.mp4" />
-      <label class="label" for="editFbInput">Facebook Page URL (optional)</label>
-      <input class="field" type="url" id="editFbInput" placeholder="https://www.facebook.com/your-page" />
       <label class="label" for="editPosterInput">Replace Poster Image (optional)</label>
       <input class="field" type="file" id="editPosterInput" accept="image/*" />
       <div class="preview-wrap" id="editPosterPreviewWrap">
@@ -511,109 +423,16 @@
   </div>
 
   <script>
-    const FACEBOOK_URL = "https://www.facebook.com/";
-
-    const I18N = {
-      en: {
-        navUpload: "Upload",
-        heroTitle: "Upload your videos<br />and share",
-        heroSub: "Free and simple video hosting.",
-        heroUpload: "Upload Video",
-        onlineSuffix: "online",
-        copyLink: "Copy Link",
-        copied: "Copied!",
-        copiedNew: "Copied new link!",
-        copyFailed: "Copy failed",
-        loading: "Loading...",
-        videoFallback: "Video",
-        notFound: "Video not found.",
-        loadFailed: "Failed to load video.",
-        streamFailed: "Stream failed to load",
-        gateTitle: "Follow the page to unlock this video",
-        gateDesc: "Tap <strong>Follow Facebook</strong> on your first visit, then come back and click <strong>Open Video</strong> to watch.",
-        followFb: "Follow Facebook",
-        openVideo: "Open Video",
-        gateClick1: "Click 1 of 2: Follow the Facebook page first to unlock playback.",
-        gateClick2: "Click 2 of 2: Tap Open Video to start playing.",
-        gateNeedFollow: "Please tap Follow Facebook first, then click Open Video.",
-        uploadTitle: "Upload Video (MP4 Link)",
-        titlePlaceholder: "Title (optional)",
-        slugLabel: "Link Code (?v=code)",
-        slugPlaceholder: "e.g. clip-01 (empty = auto)",
-        slugAuto: "auto",
-        fbLabel: "Facebook Page URL (optional)",
-        posterLabel: "Poster Image (from device, optional)",
-        generateBtn: "Generate Share Link",
-        fbNewLinkTitle: "Add Facebook Link for New Link",
-        fbNewLinkLabel: "Facebook Page URL (required)",
-        fbNewLinkHint: "Facebook HTTPS URL is required before generating a new link.",
-        fbNewLinkInvalid: "Enter a valid HTTPS Facebook URL.",
-        fbNewLinkSaving: "Saving & generating new link...",
-        confirmFbNewLink: "Save & Copy New Link",
-        shareLabel: "Share link:",
-        copyNewLink: "Copy New Link",
-        editCodeBtn: "Edit Link Code"
-      },
-      id: {
-        navUpload: "Upload",
-        heroTitle: "Upload your videos<br />and share",
-        heroSub: "Free and simple video hosting.",
-        heroUpload: "Upload Video",
-        onlineSuffix: "online",
-        copyLink: "Copy Link",
-        copied: "Tersalin!",
-        copiedNew: "Link baru tersalin!",
-        copyFailed: "Gagal menyalin",
-        loading: "Memuat...",
-        videoFallback: "Video",
-        notFound: "Video tidak ditemukan.",
-        loadFailed: "Gagal memuat video.",
-        streamFailed: "Gagal memuat stream",
-        gateTitle: "Ikuti halaman untuk membuka video ini",
-        gateDesc: "Klik <strong>Follow Facebook</strong> pada kunjungan pertama, lalu kembali dan klik <strong>Buka Video</strong> untuk menonton.",
-        followFb: "Follow Facebook",
-        openVideo: "Buka Video",
-        gateClick1: "Klik 1 dari 2: ikuti akun Facebook terlebih dahulu agar video bisa terbuka.",
-        gateClick2: "Klik 2 dari 2: tekan Buka Video untuk memutar video.",
-        gateNeedFollow: "Silakan klik Follow Facebook dulu, lalu klik Buka Video.",
-        uploadTitle: "Upload Video (MP4 Link)",
-        titlePlaceholder: "Judul (opsional)",
-        slugLabel: "Kode Tautan (?v=kode)",
-        slugPlaceholder: "mis. clip-01 (kosongkan = auto)",
-        slugAuto: "otomatis",
-        fbLabel: "URL Halaman Facebook (opsional)",
-        posterLabel: "Gambar Poster (dari perangkat, opsional)",
-        generateBtn: "Generate Share Link",
-        fbNewLinkTitle: "Tambah Link Facebook untuk Link Baru",
-        fbNewLinkLabel: "URL Halaman Facebook (wajib)",
-        fbNewLinkHint: "Wajib memasukkan URL Facebook (HTTPS) sebelum membuat link baru.",
-        fbNewLinkInvalid: "Masukkan URL Facebook HTTPS yang valid.",
-        fbNewLinkSaving: "Menyimpan & membuat link baru...",
-        confirmFbNewLink: "Simpan & Salin Link Baru",
-        shareLabel: "Link share:",
-        copyNewLink: "Copy New Link",
-        editCodeBtn: "Edit Kode Link"
-      }
-    };
-
-    window.__videyLang = "en";
-    window.__videyT = (key) => (I18N[window.__videyLang] || I18N.en)[key] || I18N.en[key] || key;
-
     const uploadModal = document.getElementById("uploadModal");
     const editModal = document.getElementById("editModal");
-    const fbNewLinkModal = document.getElementById("fbNewLinkModal");
     const uploadStatus = document.getElementById("uploadStatus");
     const editStatus = document.getElementById("editStatus");
     const shareBox = document.getElementById("shareBox");
     const brandLink = document.getElementById("brandLink");
-    const fbFollowLink = document.getElementById("fbFollowLink");
-    fbFollowLink.href = FACEBOOK_URL;
 
     const videoTitleInput = document.getElementById("videoTitleInput");
     const videoSlugInput = document.getElementById("videoSlugInput");
     const videoUrlInput = document.getElementById("videoUrlInput");
-    const videoFbInput = document.getElementById("videoFbInput");
-    const newLinkFbInput = document.getElementById("newLinkFbInput");
     const slugPreview = document.getElementById("slugPreview");
     const slugWarning = document.getElementById("slugWarning");
     const saveVideoBtn = document.getElementById("saveVideoBtn");
@@ -636,69 +455,6 @@
       slugConflict: false,
       videoStarted: false
     };
-
-    function applyLanguage(lang) {
-      const safeLang = lang === "id" ? "id" : "en";
-      window.__videyLang = safeLang;
-      document.documentElement.lang = safeLang;
-
-      const t = I18N[safeLang];
-      document.getElementById("navUploadBtn").textContent = t.navUpload;
-      document.querySelector(".hero-title").innerHTML = t.heroTitle;
-      document.querySelector(".hero-sub").textContent = t.heroSub;
-      document.getElementById("heroUploadBtn").textContent = t.heroUpload;
-
-      document.getElementById("gateTitle").textContent = t.gateTitle;
-      document.getElementById("gateDesc").innerHTML = t.gateDesc;
-      fbFollowLink.textContent = t.followFb;
-      document.getElementById("fbUnlockBtn").textContent = t.openVideo;
-
-      uploadModalTitle.textContent = t.uploadTitle;
-      videoTitleInput.placeholder = t.titlePlaceholder;
-      document.getElementById("slugLabel").textContent = t.slugLabel;
-      videoSlugInput.placeholder = t.slugPlaceholder;
-      document.getElementById("fbLabel").textContent = t.fbLabel;
-      document.getElementById("posterLabel").textContent = t.posterLabel;
-      saveVideoBtn.textContent = t.generateBtn;
-
-      document.getElementById("fbNewLinkTitle").textContent = t.fbNewLinkTitle;
-      document.getElementById("fbNewLinkLabel").textContent = t.fbNewLinkLabel;
-      document.getElementById("confirmFbNewLinkBtn").textContent = t.confirmFbNewLink;
-
-      const countEl = document.getElementById("liveVisitorsCount");
-      const currentNum = parseInt(countEl.textContent, 10) || 0;
-      countEl.textContent = `${currentNum} ${t.onlineSuffix}`;
-
-      updateSlugPreview();
-    }
-
-    async function detectCountryLanguage() {
-      const cached = sessionStorage.getItem("videy_country_lang");
-      if (cached === "id" || cached === "en") {
-        applyLanguage(cached);
-        return;
-      }
-
-      const navLang = (navigator.language || "").toLowerCase();
-      const fallbackLang = navLang.startsWith("id") ? "id" : "en";
-      applyLanguage(fallbackLang);
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 2000);
-
-      try {
-        const res = await fetch("https://ipapi.co/country/", { signal: controller.signal });
-        if (!res.ok) return;
-        const country = (await res.text()).trim().toUpperCase();
-        const detected = country === "ID" ? "id" : "en";
-        sessionStorage.setItem("videy_country_lang", detected);
-        applyLanguage(detected);
-      } catch {
-        // Pertahankan fallback bahasa browser
-      } finally {
-        clearTimeout(timer);
-      }
-    }
 
     function setBrandLocked(locked) {
       window.__videyState.videoStarted = locked;
@@ -747,10 +503,9 @@
     function updateSlugPreview() {
       const clean = sanitizeSlugClient(videoSlugInput.value);
       const base = `${location.origin}${location.pathname}`;
-      const autoLabel = window.__videyT("slugAuto");
       slugPreview.textContent = clean
         ? `Preview: ${base}?v=${encodeURIComponent(clean)}`
-        : `Preview: ${base}?v=<${autoLabel}>`;
+        : `Preview: ${base}?v=<otomatis>`;
     }
 
     videoSlugInput.addEventListener("input", () => {
@@ -836,7 +591,6 @@
       videoTitleInput.value = "";
       videoSlugInput.value = "";
       videoUrlInput.value = "";
-      videoFbInput.value = "";
       posterFileInput.value = "";
       posterPreview.removeAttribute("src");
       posterPreviewWrap.style.display = "none";
@@ -846,8 +600,8 @@
       shareBox.innerHTML = "";
       setUploadStatus("");
       setSlugWarning("");
-      uploadModalTitle.textContent = window.__videyT("uploadTitle");
-      saveVideoBtn.textContent = window.__videyT("generateBtn");
+      uploadModalTitle.textContent = "Upload Video (MP4 Link)";
+      saveVideoBtn.textContent = "Generate Share Link";
       window.__videyState.savedRecordId = "";
       window.__videyState.savedRecordData = null;
       window.__videyState.isUploadSession = true;
@@ -880,14 +634,12 @@
     document.getElementById("closeEditBtn").addEventListener("click", closeEditModal);
     uploadModal.addEventListener("click", (e) => { if (e.target === uploadModal) closeUploadModal(); });
     editModal.addEventListener("click", (e) => { if (e.target === editModal) closeEditModal(); });
-
-    detectCountryLanguage();
   </script>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getDatabase, ref, push, set, get, update, remove, onValue
+      getDatabase, ref, push, set, get, update, remove, onValue, onDisconnect
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
@@ -905,20 +657,9 @@
 
     const homeView = document.getElementById("homeView");
     const playerView = document.getElementById("playerView");
-    const videoStage = document.getElementById("videoStage");
     const videoEl = document.getElementById("videoEl");
     const copyBtn = document.getElementById("copyBtn");
     const liveVisitorsCount = document.getElementById("liveVisitorsCount");
-    const fbGateCard = document.getElementById("fbGateCard");
-    const fbGateNote = document.getElementById("fbGateNote");
-    const fbUnlockBtn = document.getElementById("fbUnlockBtn");
-    const confirmFbNewLinkBtn = document.getElementById("confirmFbNewLinkBtn");
-    const closeFbNewLinkBtn = document.getElementById("closeFbNewLinkBtn");
-    const fbNewLinkStatus = document.getElementById("fbNewLinkStatus");
-
-    const ONLINE_TTL_MS = 7 * 60 * 1000;
-    const HEARTBEAT_MS = 60 * 1000;
-    const PRUNE_MS = 15 * 1000;
 
     let currentVideoId = "";
     let currentSourceId = "";
@@ -926,11 +667,7 @@
     let slugCheckTimer = null;
     let unsubPresence = null;
     let activePresenceRef = null;
-    let latestPresenceVal = null;
-    let heartbeatTimer = null;
-    let pruneTimer = null;
     let presenceToken = 0;
-    let pendingNewLinkHandler = null;
 
     const getBaseUrl = () => `${location.origin}${location.pathname}`;
     const isHttpsUrl = (val) => {
@@ -942,110 +679,6 @@
         .toLowerCase()
         .replace(/[^a-z0-9_-]+/g, "-")
         .replace(/^-+|-+$/g, "");
-
-    function requestFacebookForNewLink(initialUrl, onSubmit) {
-      pendingNewLinkHandler = onSubmit;
-      newLinkFbInput.value = initialUrl || "";
-      fbNewLinkStatus.textContent = window.__videyT("fbNewLinkHint");
-      fbNewLinkModal.classList.add("open");
-      newLinkFbInput.focus();
-    }
-
-    function closeFbNewLinkModal() {
-      fbNewLinkModal.classList.remove("open");
-      pendingNewLinkHandler = null;
-      fbNewLinkStatus.textContent = "";
-    }
-
-    closeFbNewLinkBtn.addEventListener("click", closeFbNewLinkModal);
-    fbNewLinkModal.addEventListener("click", (e) => {
-      if (e.target === fbNewLinkModal) closeFbNewLinkModal();
-    });
-
-    confirmFbNewLinkBtn.addEventListener("click", async () => {
-      const fbUrl = newLinkFbInput.value.trim();
-      if (!isHttpsUrl(fbUrl)) {
-        fbNewLinkStatus.textContent = window.__videyT("fbNewLinkInvalid");
-        return;
-      }
-      if (typeof pendingNewLinkHandler === "function") {
-        confirmFbNewLinkBtn.disabled = true;
-        fbNewLinkStatus.textContent = window.__videyT("fbNewLinkSaving");
-        try {
-          await pendingNewLinkHandler(fbUrl);
-          closeFbNewLinkModal();
-        } catch (err) {
-          fbNewLinkStatus.textContent = err.message || window.__videyT("copyFailed");
-        } finally {
-          confirmFbNewLinkBtn.disabled = false;
-        }
-      }
-    });
-
-    function gateKey(sourceId) {
-      return `videy_fb_gate_${sourceId}`;
-    }
-
-    function getGateState(sourceId) {
-      try {
-        return JSON.parse(localStorage.getItem(gateKey(sourceId)) || "{}");
-      } catch {
-        return {};
-      }
-    }
-
-    function setGateState(sourceId, state) {
-      try {
-        localStorage.setItem(gateKey(sourceId), JSON.stringify(state));
-      } catch {}
-    }
-
-    function showVideoPlayer(data) {
-      fbGateCard.classList.remove("open");
-      videoStage.style.display = "block";
-      videoEl.src = data.videoUrl;
-      const poster = data.posterDataUrl || data.posterUrl;
-      if (poster && (poster.startsWith("data:image/") || isHttpsUrl(poster))) {
-        videoEl.poster = poster;
-      } else {
-        videoEl.removeAttribute("poster");
-      }
-      bindVideoPresence(currentSourceId);
-    }
-
-    function showFbGate(sourceId, data) {
-      videoEl.pause();
-      videoEl.removeAttribute("src");
-      videoStage.style.display = "none";
-      fbGateCard.classList.add("open");
-
-      fbFollowLink.href = isHttpsUrl(data.facebookUrl) ? data.facebookUrl : FACEBOOK_URL;
-
-      const state = getGateState(sourceId);
-      const clicks = Number(state.clicks || 0) + 1;
-      setGateState(sourceId, { ...state, clicks });
-
-      fbGateNote.textContent = state.followed
-        ? window.__videyT("gateClick2")
-        : window.__videyT("gateClick1");
-
-      fbUnlockBtn.onclick = () => {
-        const latest = getGateState(sourceId);
-        if (!latest.followed) {
-          fbGateNote.textContent = window.__videyT("gateNeedFollow");
-          return;
-        }
-        setGateState(sourceId, { ...latest, unlocked: true });
-        showVideoPlayer(data);
-      };
-    }
-
-    fbFollowLink.addEventListener("click", () => {
-      if (!currentSourceId) return;
-      const latest = getGateState(currentSourceId);
-      setGateState(currentSourceId, { ...latest, followed: true });
-      fbGateNote.textContent = window.__videyT("gateClick2");
-    });
 
     function randomAliasCode() {
       const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -1065,47 +698,21 @@
       return sid;
     }
 
-    function renderPresenceCount(roomId, token) {
-      if (token !== presenceToken) return;
-      const suffix = window.__videyT("onlineSuffix");
-      const val = latestPresenceVal;
-      if (!val) {
-        liveVisitorsCount.textContent = `0 ${suffix}`;
-        return;
-      }
-
-      const now = Date.now();
-      let activeCount = 0;
-
-      for (const [sid, data] of Object.entries(val)) {
-        const ts = Number(data?.at || 0);
-        if (ts > 0 && now - ts <= ONLINE_TTL_MS) {
-          activeCount += 1;
-        } else if (roomId) {
-          remove(ref(db, `presence/${roomId}/${sid}`)).catch(() => {});
-        }
-      }
-
-      liveVisitorsCount.textContent = `${activeCount} ${suffix}`;
-    }
-
     async function cleanupPresence() {
       presenceToken += 1;
-      if (heartbeatTimer) {
-        clearInterval(heartbeatTimer);
-        heartbeatTimer = null;
-      }
-      if (pruneTimer) {
-        clearInterval(pruneTimer);
-        pruneTimer = null;
-      }
       if (typeof unsubPresence === "function") {
         unsubPresence();
         unsubPresence = null;
       }
-      activePresenceRef = null;
-      latestPresenceVal = null;
-      liveVisitorsCount.textContent = `0 ${window.__videyT("onlineSuffix")}`;
+      if (activePresenceRef) {
+        const refToClean = activePresenceRef;
+        activePresenceRef = null;
+        try {
+          await onDisconnect(refToClean).cancel();
+          await remove(refToClean);
+        } catch {}
+      }
+      liveVisitorsCount.textContent = "0 online";
     }
 
     async function bindVideoPresence(sourceId) {
@@ -1118,42 +725,32 @@
       const myRef = ref(db, `presence/${sourceId}/${sid}`);
       activePresenceRef = myRef;
 
-      const touch = () => set(myRef, { at: Date.now() }).catch(() => {});
-
       try {
-        await touch();
+        await onDisconnect(myRef).remove();
         if (token !== presenceToken) return;
-
-        heartbeatTimer = setInterval(() => {
-          if (token === presenceToken && activePresenceRef) {
-            touch();
-          }
-        }, HEARTBEAT_MS);
+        await set(myRef, { at: Date.now() });
+        if (token !== presenceToken) return;
 
         unsubPresence = onValue(roomRef, (snap) => {
           if (token !== presenceToken) return;
-          latestPresenceVal = snap.val();
-          renderPresenceCount(sourceId, token);
+          const val = snap.val();
+          const count = val ? Object.keys(val).length : 0;
+          liveVisitorsCount.textContent = `${count} online`;
         });
-
-        pruneTimer = setInterval(() => {
-          if (token === presenceToken) {
-            renderPresenceCount(sourceId, token);
-          }
-        }, PRUNE_MS);
       } catch {
         if (token === presenceToken) {
-          liveVisitorsCount.textContent = `0 ${window.__videyT("onlineSuffix")}`;
+          liveVisitorsCount.textContent = "0 online";
         }
       }
     }
 
-    async function createAliasLink(sourceId, facebookUrl) {
-      const cleanFb = isHttpsUrl(facebookUrl) ? facebookUrl.trim() : "";
-      if (cleanFb) {
-        await update(ref(db, `videos/${sourceId}`), { facebookUrl: cleanFb });
+    window.addEventListener("pagehide", () => {
+      if (activePresenceRef) {
+        remove(activePresenceRef).catch(() => {});
       }
+    });
 
+    async function createAliasLink(sourceId) {
       for (let i = 0; i < 8; i++) {
         const aliasId = randomAliasCode();
         if (aliasId === sourceId) continue;
@@ -1164,7 +761,6 @@
         if (!videoSnap.exists() && !aliasSnap.exists()) {
           await set(ref(db, `aliases/${aliasId}`), {
             targetId: sourceId,
-            facebookUrl: cleanFb,
             createdAt: Date.now()
           });
           return aliasId;
@@ -1173,7 +769,6 @@
       const pushed = push(ref(db, "aliases"));
       await set(pushed, {
         targetId: sourceId,
-        facebookUrl: cleanFb,
         createdAt: Date.now()
       });
       return pushed.key;
@@ -1224,7 +819,7 @@
       shareBox.innerHTML = "";
 
       const label = document.createElement("div");
-      label.textContent = window.__videyT("shareLabel");
+      label.textContent = "Share link:";
       shareBox.appendChild(label);
 
       const link = document.createElement("a");
@@ -1240,24 +835,22 @@
       const copyShareBtn = document.createElement("button");
       copyShareBtn.type = "button";
       copyShareBtn.className = "btn-mini";
-      copyShareBtn.textContent = window.__videyT("copyNewLink");
-      copyShareBtn.addEventListener("click", () => {
-        requestFacebookForNewLink(recordData.facebookUrl || videoFbInput.value.trim(), async (fbUrl) => {
-          copyShareBtn.disabled = true;
-          try {
-            recordData.facebookUrl = fbUrl;
-            videoFbInput.value = fbUrl;
-            const aliasId = await createAliasLink(recordId, fbUrl);
-            const rotatedUrl = `${getBaseUrl()}?v=${encodeURIComponent(aliasId)}`;
-            await navigator.clipboard.writeText(rotatedUrl);
-            link.href = rotatedUrl;
-            link.textContent = rotatedUrl;
-            copyShareBtn.textContent = window.__videyT("copied");
-          } finally {
-            copyShareBtn.disabled = false;
-            setTimeout(() => (copyShareBtn.textContent = window.__videyT("copyNewLink")), 1500);
-          }
-        });
+      copyShareBtn.textContent = "Copy New Link";
+      copyShareBtn.addEventListener("click", async () => {
+        copyShareBtn.disabled = true;
+        try {
+          const aliasId = await createAliasLink(recordId);
+          const rotatedUrl = `${getBaseUrl()}?v=${encodeURIComponent(aliasId)}`;
+          await navigator.clipboard.writeText(rotatedUrl);
+          link.href = rotatedUrl;
+          link.textContent = rotatedUrl;
+          copyShareBtn.textContent = "Copied!";
+        } catch {
+          copyShareBtn.textContent = "Failed";
+        } finally {
+          copyShareBtn.disabled = false;
+          setTimeout(() => (copyShareBtn.textContent = "Copy New Link"), 1500);
+        }
       });
       actions.appendChild(copyShareBtn);
 
@@ -1265,7 +858,7 @@
         const editCodeBtn = document.createElement("button");
         editCodeBtn.type = "button";
         editCodeBtn.className = "btn-mini";
-        editCodeBtn.textContent = window.__videyT("editCodeBtn");
+        editCodeBtn.textContent = "Edit Kode Link";
         editCodeBtn.addEventListener("click", () => {
           if (!window.__videyState.isUploadSession) return;
           uploadModalTitle.textContent = "Edit Kode Tautan & Video";
@@ -1273,7 +866,6 @@
           videoTitleInput.value = recordData.title || "";
           videoSlugInput.value = recordId;
           videoUrlInput.value = recordData.videoUrl || "";
-          videoFbInput.value = recordData.facebookUrl || "";
           updateSlugPreview();
           setSlugWarning(`Peringatan: Kode "${recordId}" adalah kode saat ini. Ubah dengan kode baru.`);
           setUploadStatus("Masukkan kode tautan baru lalu klik Simpan Perubahan Link.");
@@ -1289,44 +881,40 @@
       if (!currentSourceId || !currentVideoData?.videoUrl) {
         try {
           await navigator.clipboard.writeText(location.href);
-          copyBtn.textContent = window.__videyT("copied");
+          copyBtn.textContent = "Copied!";
         } catch {
-          copyBtn.textContent = window.__videyT("copyFailed");
+          copyBtn.textContent = "Copy failed";
         }
-        setTimeout(() => (copyBtn.textContent = window.__videyT("copyLink")), 1600);
+        setTimeout(() => (copyBtn.textContent = "Copy Link"), 1600);
         return;
       }
 
-      requestFacebookForNewLink(currentVideoData.facebookUrl || "", async (fbUrl) => {
-        copyBtn.disabled = true;
-        try {
-          currentVideoData.facebookUrl = fbUrl;
-          fbFollowLink.href = fbUrl;
-          const aliasId = await createAliasLink(currentSourceId, fbUrl);
-          const rotatedUrl = `${getBaseUrl()}?v=${encodeURIComponent(aliasId)}`;
-          await navigator.clipboard.writeText(rotatedUrl);
-          currentVideoId = aliasId;
-          history.replaceState({}, "", rotatedUrl);
-          copyBtn.textContent = window.__videyT("copiedNew");
-        } finally {
-          copyBtn.disabled = false;
-          setTimeout(() => (copyBtn.textContent = window.__videyT("copyLink")), 1800);
-        }
-      });
+      copyBtn.disabled = true;
+      try {
+        const aliasId = await createAliasLink(currentSourceId);
+        const rotatedUrl = `${getBaseUrl()}?v=${encodeURIComponent(aliasId)}`;
+        await navigator.clipboard.writeText(rotatedUrl);
+        currentVideoId = aliasId;
+        history.replaceState({}, "", rotatedUrl);
+        copyBtn.textContent = "Copied new link!";
+      } catch {
+        copyBtn.textContent = "Copy failed";
+      } finally {
+        copyBtn.disabled = false;
+        setTimeout(() => (copyBtn.textContent = "Copy Link"), 1800);
+      }
     });
 
     videoEl.addEventListener("error", () => {
       if (!currentSourceId) return;
       document.getElementById("videoTitle").textContent =
-        `${currentVideoData?.title || window.__videyT("videoFallback")} — ${window.__videyT("streamFailed")}`;
+        `${currentVideoData?.title || "Video"} — Gagal memuat stream`;
     });
 
     async function loadHomeHero() {
       currentVideoId = "";
       currentSourceId = "";
       currentVideoData = null;
-      fbGateCard.classList.remove("open");
-      videoStage.style.display = "block";
       await cleanupPresence();
       setBrandLocked(false);
       homeView.style.display = "flex";
@@ -1343,60 +931,50 @@
       window.__videyState.isUploadSession = false;
 
       const titleEl = document.getElementById("videoTitle");
-      titleEl.textContent = window.__videyT("loading");
+      titleEl.textContent = "Loading...";
 
       try {
         let sourceId = videoId;
-        let aliasFbUrl = "";
         let snap = await get(ref(db, `videos/${sourceId}`));
 
         if (!snap.exists()) {
           const aliasSnap = await get(ref(db, `aliases/${videoId}`));
           if (aliasSnap.exists() && aliasSnap.val()?.targetId) {
-            aliasFbUrl = aliasSnap.val()?.facebookUrl || "";
             sourceId = aliasSnap.val().targetId;
             snap = await get(ref(db, `videos/${sourceId}`));
           }
         }
 
         if (snap.exists() && isHttpsUrl(snap.val()?.videoUrl)) {
-          const data = {
-            ...snap.val(),
-            facebookUrl: aliasFbUrl || snap.val()?.facebookUrl || ""
-          };
+          const data = snap.val();
           currentVideoId = videoId;
           currentSourceId = sourceId;
           currentVideoData = data;
-          titleEl.textContent = data.title || window.__videyT("videoFallback");
-          document.title = `${data.title || window.__videyT("videoFallback")} — videy`;
-          fbFollowLink.href = isHttpsUrl(data.facebookUrl) ? data.facebookUrl : FACEBOOK_URL;
-
-          const gate = getGateState(sourceId);
-          if (gate.unlocked) {
-            showVideoPlayer(data);
+          videoEl.src = data.videoUrl;
+          const poster = data.posterDataUrl || data.posterUrl;
+          if (poster && (poster.startsWith("data:image/") || isHttpsUrl(poster))) {
+            videoEl.poster = poster;
           } else {
-            await cleanupPresence();
-            showFbGate(sourceId, data);
+            videoEl.removeAttribute("poster");
           }
+          titleEl.textContent = data.title || "Video";
+          document.title = `${data.title || "Video"} — videy`;
+          await bindVideoPresence(sourceId);
         } else {
           currentVideoId = "";
           currentSourceId = "";
           currentVideoData = null;
-          fbGateCard.classList.remove("open");
-          videoStage.style.display = "block";
           await cleanupPresence();
           videoEl.removeAttribute("src");
-          titleEl.textContent = window.__videyT("notFound");
+          titleEl.textContent = "Video not found.";
         }
       } catch {
         currentVideoId = "";
         currentSourceId = "";
         currentVideoData = null;
-        fbGateCard.classList.remove("open");
-        videoStage.style.display = "block";
         await cleanupPresence();
         videoEl.removeAttribute("src");
-        titleEl.textContent = window.__videyT("loadFailed");
+        titleEl.textContent = "Gagal memuat video.";
       }
     }
 
@@ -1423,18 +1001,12 @@
     window.addEventListener("popstate", renderRoute);
 
     saveVideoBtn.addEventListener("click", async () => {
-      const title = videoTitleInput.value.trim() || window.__videyT("videoFallback");
+      const title = videoTitleInput.value.trim() || "Video";
       const rawSlug = videoSlugInput.value.trim();
       const videoUrl = videoUrlInput.value.trim();
-      const rawFbUrl = videoFbInput.value.trim();
 
       if (!isHttpsUrl(videoUrl)) {
         setUploadStatus("Masukkan URL MP4 HTTPS yang valid.", true);
-        return;
-      }
-
-      if (rawFbUrl && !isHttpsUrl(rawFbUrl)) {
-        setUploadStatus("URL Facebook harus menggunakan HTTPS yang valid.", true);
         return;
       }
 
@@ -1455,7 +1027,6 @@
         const payload = {
           title,
           videoUrl,
-          facebookUrl: rawFbUrl || existingData?.facebookUrl || "",
           posterDataUrl: posterToSave,
           createdAt: existingData?.createdAt || Date.now(),
           ...(existingId ? { updatedAt: Date.now() } : {})
@@ -1523,7 +1094,6 @@
       document.getElementById("editTitleInput").value = currentVideoData.title || "";
       document.getElementById("editSlugInput").value = currentSourceId;
       document.getElementById("editUrlInput").value = currentVideoData.videoUrl || "";
-      document.getElementById("editFbInput").value = currentVideoData.facebookUrl || "";
       const existingPoster = currentVideoData.posterDataUrl || currentVideoData.posterUrl || "";
       if (existingPoster) {
         editPosterPreview.src = existingPoster;
@@ -1538,18 +1108,13 @@
 
     document.getElementById("saveEditBtn").addEventListener("click", async () => {
       if (!currentSourceId || !currentVideoData) return;
-      const newTitle = document.getElementById("editTitleInput").value.trim() || window.__videyT("videoFallback");
+      const newTitle = document.getElementById("editTitleInput").value.trim() || "Video";
       const newSlug = sanitizeSlug(document.getElementById("editSlugInput").value);
       const newUrl = document.getElementById("editUrlInput").value.trim();
-      const newFbUrl = document.getElementById("editFbInput").value.trim();
       const btn = document.getElementById("saveEditBtn");
 
       if (!isHttpsUrl(newUrl)) {
         editStatus.textContent = "URL MP4 harus HTTPS yang valid.";
-        return;
-      }
-      if (newFbUrl && !isHttpsUrl(newFbUrl)) {
-        editStatus.textContent = "URL Facebook harus HTTPS yang valid.";
         return;
       }
       if (!newSlug || newSlug.length < 3) {
@@ -1564,7 +1129,6 @@
         const payload = {
           title: newTitle,
           videoUrl: newUrl,
-          facebookUrl: newFbUrl,
           posterDataUrl: window.__videyState.editPoster !== null
             ? window.__videyState.editPoster
             : (currentVideoData.posterDataUrl || currentVideoData.posterUrl || ""),
